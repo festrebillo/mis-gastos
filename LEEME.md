@@ -133,4 +133,4 @@ Al registrar un ingreso con «Ingreso Extra» (o sin descripción) la app te pid
 - El monto «A pagar» después de cada cierre ya no es toda la deuda: es lo que quedó sin pagar del estado anterior + las compras con tarjeta de ese ciclo. El resto de la deuda sigue como «por facturar».
 
 ## Script v3.8.3
-- «A pagar» incluye la cuota mensual del IPAD (toma el monto de su último pago registrado), como el estado del banco.
+- «A pagar» incluye la cuota mensual del IPAD mientras siga en la lista de Gastos fijos (monto de esa lista); al quitarla, deja de sumarse. La fecha límite siempre sigue al último cierre.
