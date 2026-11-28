@@ -128,3 +128,6 @@ Al registrar un ingreso con «Ingreso Extra» (o sin descripción) la app te pid
 
 ## Script v3.8.1
 - Las consultas (lugares, sugerir, estado, gastos, informes, tipicos…) ya no toman el candado del script. Antes podían hacer fila detrás de un registro y, si el candado expiraba, llegaba el correo «Registro NO guardado» aunque el gasto sí se había guardado. Una consulta que falla ya no manda correo.
+
+## Script v3.8.2
+- El monto «A pagar» después de cada cierre ya no es toda la deuda: es lo que quedó sin pagar del estado anterior + las compras con tarjeta de ese ciclo. El resto de la deuda sigue como «por facturar».
