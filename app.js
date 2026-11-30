@@ -1703,7 +1703,7 @@
     if (window.MGM) MGM.visibilidad(!document.hidden);
     if (document.hidden) { vozParar(); qrParar(); oculta = Date.now(); vis = Date.now(); S.ver.ahorro = false; S.ver.deuda = false; return; }
     if (PREF.lock && cfg && !cfg.demo && !S.locked && oculta && Date.now() - oculta >= PREF.lock.min * 60000) { S.locked = true; S.bioT = false; S.lockIn = ""; S.lockMsg = ""; render(); }
-    if (cfg && oculta && Date.now() - oculta >= 10000) inicioNuevo();      // el iPhone deja la app donde quedó: al volver, empieza en Inicio
+    // v1.13.2: minimizar y volver NO reinicia nada (se queda en la pantalla donde estabas). La bienvenida y el Inicio salen solo al abrir la app desde cero.
     if (cfg && !S.locked) { render(); enviarCola(false); if (Date.now() - vis > 60000) { vis = Date.now(); cargarEstado(true); if (S.tab === "gastos") cargarGastos(); } }
   });
   window.addEventListener("online", function () { enviarCola(false); cargarEstado(true); });

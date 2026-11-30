@@ -134,3 +134,6 @@ Al registrar un ingreso con «Ingreso Extra» (o sin descripción) la app te pid
 
 ## Script v3.8.3
 - «A pagar» incluye la cuota mensual del IPAD mientras siga en la lista de Gastos fijos (monto de esa lista); al quitarla, deja de sumarse. La fecha límite siempre sigue al último cierre.
+
+## v1.13.2
+- Al minimizar la app y volver, se queda donde estabas. El Inicio con la bienvenida solo sale al abrirla desde cero (cerrada del todo).
