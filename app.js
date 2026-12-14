@@ -589,7 +589,9 @@
     var D = S.FJ.data;
     if (!D) return skel(3);
     var pend = D.fijos.filter(function (x) { return !x.pagado; }), h = "";
-    h += '<div class="card"><div class="kv"><span>Pendientes este mes</span><b>' + D.pendientes + ' · ' + money(D.montoPendiente) + '</b></div></div>';
+    h += '<div class="card"><div class="kv"><span>Pendientes este mes</span><b>' + D.pendientes + ' · ' + money(D.montoPendiente) + '</b></div>' +
+      (D.total > 0 ? '<div class="kv" style="margin-top:8px"><span>Total de fijos al mes</span><b>' + money(D.total) + '</b></div>' +
+        '<div class="kv" style="margin-top:8px"><span>Mitad · para transferir cada quincena</span><b>' + money(D.mitad) + '</b></div>' : "") + '</div>';
     if (pend.length) {
       var n = 0, tot = 0;
       h += '<div class="card" style="padding:4px 15px">' + pend.map(function (x, i) {

@@ -137,3 +137,7 @@ Al registrar un ingreso con «Ingreso Extra» (o sin descripción) la app te pid
 
 ## v1.13.2
 - Al minimizar la app y volver, se queda donde estabas. El Inicio con la bienvenida solo sale al abrirla desde cero (cerrada del todo).
+
+## v1.14.0 · script v3.9.0
+- Gastos fijos: ahora muestra el total de fijos al mes y la mitad para transferir cada quincena.
+- «Reservado para fijos»: al restar lo ya pagado solo cuenta los fijos que siguen en la lista; si quitas uno (p. ej. Netflix), sus pagos viejos ya no bajan la reserva.
