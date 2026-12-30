@@ -85,7 +85,7 @@
     while ((m = RE.exec(t))) {
       if (!esVisible(m[0])) continue;
       var k = clave(m[0]).split("-")[0], nombre = MAPA[k];
-      if (!nombre && cont) nombre = "dot";
+      if (!nombre && cont) continue;                                        // emoji sin ícono de línea (p. ej. categoría propia): se deja como emoji
       var fin = m.index + m[0].length;
       if (m.index > ult) frag.appendChild(document.createTextNode(t.slice(ult, m.index)));
       if (nombre) { frag.appendChild(icono(nombre, m[0])); var cc = p.closest && p.closest(".ico,.gi"); if (cc && TONO[nombre]) cc.setAttribute("data-k", TONO[nombre]); }
