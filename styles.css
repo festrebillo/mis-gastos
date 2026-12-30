@@ -492,3 +492,111 @@ a.btn{text-decoration:none}
 /* «Mes perfecto»: el fondo oscuro de las insignias logradas dejaba el texto ilegible en modo claro */
 .mpi.on{background:var(--onbg);box-shadow:inset 0 0 0 1.5px var(--ink);color:var(--ink)}
 .mpi.on small{color:var(--ink)}
+
+/* ==========================================================================
+   v2 · Diseño sobrio (banca): marino como único color de marca, superficies planas,
+   sin degradados ni sombras pesadas, tarjetas de 14 px, números protagonistas.
+   Va al final: reemplaza los valores anteriores sin tocar la estructura.
+   ========================================================================== */
+:root{
+  --bg:#F2F4F7;--card:#fff;--cardg:#fff;--surf:#fff;--ink:#0F1B2D;--mut:#5B697C;--line:#E0E5EC;--field:#C9D1DC;
+  --navy:#0F2747;--navy2:#1B3A66;--steel:#3D5778;--steel2:#6C809A;--sky:#9DB0C8;
+  --ok:#1B7A53;--okbg:#E2F1EA;--warn:#8A5A0A;--warnbg:#FAF0DA;--bad:#AE3931;--badbg:#FAE7E5;
+  --hdr:#0F2747;--g1:#0F2747;--g2:#0F2747;--g3:#0F2747;--hl:#fff;--hm:#A9BAD3;
+  --btn:#14315C;--btn2:#0C2446;--btng:#14315C;--onbtn:#fff;--focus:rgba(20,49,92,.18);
+  --pon:#14315C;--pone:#fff;--pons:#0F2747;
+  --cc:#0F2747;--cct:#fff;--ccm:#A9BAD3;--cch:#fff;--ccp:rgba(255,255,255,.08);--ccd:transparent;
+  --ico:#EAEEF4;--segbg:#E6EAF0;--onbg:#EAEEF4;--track:#E0E5EC;
+  --alertb:#E8D4A0;--alertc:#5A3B00;
+  --shadow:none;--glass:var(--card);--glassb:var(--line);
+}
+:root[data-t=dark]{
+  --bg:#0A111D;--card:#101A2B;--cardg:#101A2B;--surf:#101A2B;--ink:#E8EDF5;--mut:#8FA0B8;--line:#1E2B42;--field:#2C3D5A;
+  --navy:#E8EDF5;--navy2:#C3CEDF;--steel:#9FB1CB;--steel2:#8497B3;--sky:#B8C6DA;
+  --ok:#52C79A;--okbg:#10382B;--warn:#EDC272;--warnbg:#382C12;--bad:#F08A7E;--badbg:#3A1C19;
+  --hdr:#0C1626;--g1:#0C1626;--g2:#0C1626;--g3:#0C1626;
+  --btn:#4C7DC4;--btn2:#3E6BAA;--btng:#4C7DC4;--onbtn:#fff;--focus:rgba(76,125,196,.3);
+  --pon:#4C7DC4;--pone:#fff;--pons:#E8EDF5;
+  --cc:#14233A;--cct:#fff;--ccm:#9FB1CB;--cch:#fff;--ccp:rgba(255,255,255,.06);--ccd:transparent;
+  --ico:#18253B;--segbg:#0C1524;--onbg:#18253B;--track:#1E2B42;
+  --alertb:#5A4A1E;--alertc:#F3DFA8;--glass:var(--card);--glassb:var(--line);
+}
+/* un acento elegido en Ajustes ahora es de un solo tono, sin degradado */
+:root[data-c]{--btng:var(--a1);--pon:var(--a1);--btn:var(--a1)}
+:root[data-c] .bar:not(.ok):not(.w):not(.b):not(.g) i{background:var(--a1)}
+:root[data-c] .hdr{background:var(--hdr)}
+
+/* encabezado: sobre el fondo, título sobrio (la franja de arriba del iPhone queda en marino) */
+.hdr,:root[data-c] .hdr{background:none;color:var(--ink);padding:calc(var(--sat) + 10px) 16px 4px}
+.hdr small{text-transform:none;letter-spacing:0;font-weight:500;font-size:13px;color:var(--mut)}
+.hdr h1{font-size:24px;font-weight:600;letter-spacing:-.3px;line-height:1.15}
+.hdr h1 b{color:var(--ink)}
+.hdr .ic{width:38px;height:38px;border-radius:10px;background:var(--card);border:1px solid var(--line);color:var(--ink)}
+
+/* tarjetas y texto */
+main{gap:10px;padding:14px 14px 104px}
+main.anim>*{animation-duration:.3s}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.card{border-radius:14px;box-shadow:none;background:var(--card);padding:14px 16px}
+.cc{border-radius:14px;box-shadow:none;background:var(--cc);padding:16px 18px}
+.cc::before{display:none}
+.lbl,label.l,.sec,.day,.dc span{text-transform:none;letter-spacing:0;font-weight:600;font-size:12.5px;color:var(--mut)}
+.sec{margin:8px 2px -2px}.day{margin:6px 2px -4px}
+.big{font-size:34px;font-weight:600;letter-spacing:-.6px}
+.med{font-weight:600}
+.pill{border-radius:6px;font-weight:600;padding:3px 9px}
+.kv b{font-weight:600}
+.bar{height:6px;border-radius:3px}.bar i{border-radius:3px;background:var(--navy2)}
+.bar.g i{background:var(--steel2)}.bar.ok i{background:var(--ok)}.bar.w i{background:#C08A1E}.bar.b i{background:var(--bad)}
+:root[data-t=dark] .bar i{background:var(--btn)}
+.alert{border-radius:12px}
+.ico{border-radius:10px;font-size:18px}
+.it .m{font-weight:600}
+.mini div i,.mini div i.cur{background:var(--navy2);border-radius:4px 4px 0 0}:root[data-t=dark] .mini div i,:root[data-t=dark] .mini div i.cur{background:var(--btn)}
+.mini div i.neg{background:var(--bad)}
+.sk{border-radius:14px;background:linear-gradient(90deg,var(--card) 25%,var(--ico) 50%,var(--card) 75%);background-size:200% 100%}
+
+/* barra inferior fija, plana */
+.tabs{left:0;right:0;bottom:0;padding:6px 8px calc(var(--sab) + 4px);border-radius:0;background:var(--card);border:0;border-top:1px solid var(--line);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.tabs .ind{display:none}
+.tab{font-size:11px;font-weight:600;color:var(--mut);padding:6px 0 4px}
+.tab svg{transition:none;stroke-width:1.7}
+.tab.on{color:var(--navy)}.tab.on svg{transform:none}
+:root[data-t=dark] .tab.on{color:#fff}
+.tab.plus .c{width:50px;height:50px;border-radius:14px;margin-top:-22px!important;box-shadow:0 0 0 4px var(--card)!important;background:var(--btn)}
+.tab.plus .c svg{stroke-width:2.2;width:24px;height:24px}
+.tab.plus.on .c{transform:none}
+#capb{background:var(--card)}
+main{padding-bottom:96px}
+
+/* formularios y botones */
+.seg{border-radius:12px;padding:3px}.seg button{border-radius:9px;font-weight:600}.seg button.on{box-shadow:0 1px 2px rgba(15,27,45,.12)}
+.field,.catline,.search{border-radius:10px;box-shadow:none}
+.amt{border-radius:14px;box-shadow:none}.amt input{font-weight:600}
+.chip,.filt button{border-radius:8px}
+.chip.sel,.filt button.on{background:var(--btn);color:var(--onbtn);border-color:var(--btn)}
+.btn{border-radius:12px;box-shadow:none;font-weight:600;font-size:16px;padding:14px;background:var(--btn)}
+.btn:active{background:var(--btn2)}
+.btn.sec2{background:var(--surf);color:var(--navy);border:1px solid var(--field)}
+.mes button{border-radius:10px;box-shadow:none}
+.menu .ico{background:var(--ico);color:var(--navy)}.menu .ico svg{stroke:var(--navy)}
+:root[data-t=dark] .menu .ico svg{stroke:#fff}
+.cb .box{border-radius:6px}
+.cb.on .box{background:var(--btn);border-color:var(--btn)}
+
+/* emoticones en un solo tono: pictogramas sobrios en vez de dibujos de colores */
+.em{filter:grayscale(1) contrast(.9) opacity(.82)}
+:root[data-t=dark] .em{filter:grayscale(1) brightness(1.5) opacity(.8)}
+.alert.cofre{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+
+/* esquinas: todo con la misma familia de radios (14 tarjetas · 10 controles) */
+.cc.hero,.card.mc,.grp,.logro,.puedo,.qrbox,.qrframe{border-radius:14px}
+.cc.hero .big{font-weight:600;font-size:40px}
+.grp{box-shadow:none}.grp .gi{border-radius:9px}.grp .gr{font-weight:600}
+.sheet{border-radius:16px 16px 0 0}.sheet h3{font-weight:600;font-size:18px}
+#toast{border-radius:10px;font-weight:600}
+.mset button{border-radius:10px}.mset button.on{border-width:1.5px}
+.lk-ic{border-radius:14px}
+.logro{box-shadow:none}
+.mpi{border-radius:10px}
+.mpi.on{box-shadow:inset 0 0 0 1px var(--navy2)}:root[data-t=dark] .mpi.on{box-shadow:inset 0 0 0 1px var(--btn)}

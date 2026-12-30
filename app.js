@@ -2,7 +2,7 @@
    Sin librerías. Los datos viven en tu Excel; aquí solo se guardan el enlace del script, el PIN y la última vista. */
 (function () {
   "use strict";
-  var VERSION = "1.15.2";
+  var VERSION = "1.16.0";
 
   /* ---------- utilidades ---------- */
   var $ = function (s) { return document.querySelector(s); };
@@ -10,6 +10,7 @@
   var PREF = store("mg_pref") || {};
   PREF.tema = PREF.tema || "auto"; PREF.ocultarAlAbrir = PREF.ocultarAlAbrir === true; delete PREF.oculto; delete PREF.dock;
   function guardarPref() { store("mg_pref", PREF); }
+  if (!PREF.mig1152) { PREF.mig1152 = true; if (!PREF.color || PREF.color === "aurora") PREF.color = "neutro"; guardarPref(); }   // v1.16.0: el aspecto por defecto pasa a ser el sobrio (marino)
   if (!PREF.mig1141) { PREF.mig1141 = true; if (PREF.logros) delete PREF.logros.libres10; PREF.ahorroMax = 0; guardarPref(); }   // v1.14.1: el conteo de días sin gastar ya no incluye el día en curso; se reevalúa
   var PUNTOS = "••••••";
   function money(n) { return "S/ " + (S.ocultoTodo ? PUNTOS : Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })); }
@@ -26,7 +27,7 @@
   function aplicarPantalla() { document.documentElement.classList.toggle("dock", PREF.flotante !== true); }
   /* ---------- colores de acento (negro de base + combinación de colores a elegir) ---------- */
   var COLORES = [
-    { id: "neutro", n: "Original" },
+    { id: "neutro", n: "Marino" },
     { id: "aurora", n: "Aurora", a1: "#22D3EE", a2: "#8B5CF6", t: "#10143A" },
     { id: "fogata", n: "Fogata", a1: "#FFC24A", a2: "#FF6A1F", t: "#1E150E" },
     { id: "coral", n: "Coral", a1: "#22D3EE", a2: "#FF7A59", t: "#241410" },
@@ -47,7 +48,7 @@
   function hexLum(h) { var c = hexRgb(h).map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
   function hexMix(a, b, t) { var x = hexRgb(a), y = hexRgb(b); return "#" + x.map(function (v, i) { return ("0" + Math.round(v + (y[i] - v) * t).toString(16)).slice(-2); }).join(""); }
   function colorActual() {
-    var id = PREF.color || "aurora";
+    var id = PREF.color || "neutro";
     if (id === "custom" && PREF.colorCustom) return { id: "custom", n: "Tu combinación", a1: PREF.colorCustom.a1, a2: PREF.colorCustom.a2, t: hexMix(PREF.colorCustom.a2, "#000000", 0.85) };
     return COLORES.filter(function (x) { return x.id === id; })[0] || COLORES[1];
   }
@@ -190,7 +191,7 @@
     document.documentElement.setAttribute("data-s", "main");
     var h = "", m = "";
     var E = S.estado;
-    if (S.tab === "inicio") { h = header(fechaHoyLarga(), saludo() + ", <b>" + esc(E ? E.nombre : "") + '</b> ' + saludoIco(), accionesHdr()); m = vistaInicio(); }
+    if (S.tab === "inicio") { h = header(fechaHoyLarga(), saludo() + ", <b>" + esc(E ? E.nombre : "") + '</b>', accionesHdr()); m = vistaInicio(); }
     else if (S.tab === "registrar") { h = header("Nuevo registro", "Registrar"); m = vistaRegistrar(); }
     else if (S.tab === "gastos") { h = header("Historial", "Gastos", accionesHdr()); m = vistaGastos(); }
     else if (S.tab === "tarjeta") { h = header("Tarjeta de crédito", "Tarjeta y ahorro", accionesHdr()); m = vistaTarjeta(); }
