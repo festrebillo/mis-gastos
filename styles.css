@@ -987,3 +987,6 @@ input,select,textarea,.field{font-size:max(16px,calc(16px*var(--fs,1)))}
 .cw.cl .num,.cw.dis .num{bottom:22px}.cw.cl .r4{bottom:18px}
 .cw:not(.v) .cwi{height:190px}
 .cw,.cw.fr:not(.v){height:198px}.cw:not(.v) .cwi{height:198px}.cw .inf{top:48px}.cw .inf .b b{font-size:calc(24px*var(--fs,1))}
+.cwb .filt{flex-wrap:wrap;justify-content:center;overflow:visible}
+/* iPhone: un campo con letra menor de 16 px hace zoom al tocarlo y la pantalla se queda ampliada */
+.search input,.grp .gin,.catline input{font-size:max(16px,calc(16px*var(--fs,1)))}
