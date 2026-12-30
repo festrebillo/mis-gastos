@@ -141,3 +141,7 @@ Al registrar un ingreso con «Ingreso Extra» (o sin descripción) la app te pid
 ## v1.14.0 · script v3.9.0
 - Gastos fijos: ahora muestra el total de fijos al mes y la mitad para transferir cada quincena.
 - «Reservado para fijos»: al restar lo ya pagado solo cuenta los fijos que siguen en la lista; si quitas uno (p. ej. Netflix), sus pagos viejos ya no bajan la reserva.
+
+## v1.15.2 · script v3.9.1
+- Logros: un día solo cuenta como «sin gastar» cuando ya terminó (hoy no suma); la racha vuelve a 0 si hoy gastaste. «10 días sin gastar» pasa a llamarse «10 días libres en el mes» (no seguidos) y se agrega «10 días seguidos sin gastar». Se reevalúan los logros de días sin gastar.
+- Cierre de año: las compras con tarjeta del ciclo en curso se conservan en Gasto para que el primer estado de enero sume bien.

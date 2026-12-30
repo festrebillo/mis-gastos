@@ -2,7 +2,7 @@
    Sin librerías. Los datos viven en tu Excel; aquí solo se guardan el enlace del script, el PIN y la última vista. */
 (function () {
   "use strict";
-  var VERSION = "1.15.1";
+  var VERSION = "1.15.2";
 
   /* ---------- utilidades ---------- */
   var $ = function (s) { return document.querySelector(s); };
@@ -10,6 +10,7 @@
   var PREF = store("mg_pref") || {};
   PREF.tema = PREF.tema || "auto"; PREF.ocultarAlAbrir = PREF.ocultarAlAbrir === true; delete PREF.oculto; delete PREF.dock;
   function guardarPref() { store("mg_pref", PREF); }
+  if (!PREF.mig1141) { PREF.mig1141 = true; if (PREF.logros) delete PREF.logros.libres10; PREF.ahorroMax = 0; guardarPref(); }   // v1.14.1: el conteo de días sin gastar ya no incluye el día en curso; se reevalúa
   var PUNTOS = "••••••";
   function money(n) { return "S/ " + (S.ocultoTodo ? PUNTOS : Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })); }
   function fmt2(n) { return Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
@@ -1087,10 +1088,13 @@
   function ahorroDatos() {
     var rp = S.RP; if (!rp) return null;
     var v = rp.diasVar || rp.dias || [], va = rp.diasVarAnt || rp.diasAnt || [], dia = Math.min(rp.diaActual, rp.diasEnMes), sin = 0, i;
-    for (i = 0; i < dia; i++) if ((v[i] || 0) <= 0) sin++;
-    var racha = rp.rachaAhorro;
-    if (racha == null) { var sv = va.concat(v.slice(0, dia)), iz = sv.length - 1; racha = 0; while (iz >= 0 && sv[iz] <= 0) { racha++; iz--; } }
-    return { racha: racha, dias: rp.diasSinGasto != null ? rp.diasSinGasto : sin, hoy: rp.hoySinGasto != null ? rp.hoySinGasto : ((v[dia - 1] || 0) <= 0) };
+    // v1.14.1: un día solo cuenta como «sin gastar» cuando YA TERMINÓ. El día de hoy todavía puede tener gastos, así que no suma (en el mes actual).
+    var esActual = rp.hoySinGasto != null || rp.rachaAhorro != null, hasta = esActual ? dia - 1 : dia;
+    for (i = 0; i < hasta; i++) if ((v[i] || 0) <= 0) sin++;
+    var hoyGasto = esActual && (v[dia - 1] || 0) > 0, racha = 0;
+    if (esActual) { if (!hoyGasto) { var sv = va.concat(v.slice(0, hasta)), iz = sv.length - 1; while (iz >= 0 && sv[iz] <= 0) { racha++; iz--; } } }   // racha vigente: días terminados seguidos; si hoy ya gastaste, vuelve a 0
+    else { var sv2 = va.concat(v.slice(0, dia)), iz2 = sv2.length - 1; while (iz2 >= 0 && sv2[iz2] <= 0) { racha++; iz2--; } }
+    return { racha: racha, dias: sin, hoy: rp.hoySinGasto != null ? rp.hoySinGasto : ((v[dia - 1] || 0) <= 0) };
   }
   function frase() {
     var E = S.estado; if (!E) return "";
@@ -1222,7 +1226,8 @@
       { id: "ahorro1", e: "💰", t: "Día de ahorro", d: "Pasa un día entero sin gastar.", ok: rm >= 1 || ah.dias >= 1, p: "Aún sin un día sin gastos" },
       { id: "ahorro3", e: "💪", t: "Tres días sin gastar", d: "Pasa 3 días seguidos sin gastar.", ok: rm >= 3, p: Math.min(rm, 3) + " de 3 días" },
       { id: "ahorro7", e: "🏆", t: "Semana de ahorro", d: "Pasa 7 días seguidos sin gastar.", ok: rm >= 7, p: Math.min(rm, 7) + " de 7 días" },
-      { id: "libres10", e: "🌟", t: "10 días sin gastar", d: "Llega a 10 días sin gastos en un mismo mes.", ok: ah.dias >= 10, p: ah.dias + " de 10 este mes" },
+      { id: "libres10", e: "🌟", t: "10 días libres en el mes", d: "Suma 10 días terminados sin gastar en un mismo mes (no hace falta que sean seguidos).", ok: ah.dias >= 10, p: ah.dias + " de 10 este mes" },
+      { id: "ahorro10", e: "🔥", t: "10 días seguidos sin gastar", d: "Pasa 10 días terminados seguidos sin gastar.", ok: rm >= 10, p: Math.min(rm, 10) + " de 10 días" },
       { id: "meta", e: "🎯", t: "Meta cumplida", d: "Cumple tu meta de ahorro de un mes.", ok: !!(m && m.objetivo > 0 && m.logrado >= m.objetivo), p: m && m.objetivo > 0 ? Math.max(0, Math.min(100, Math.round(m.logrado / m.objetivo * 100))) + " % este mes" : "Define tu meta" },
       { id: "topes", e: "🛡️", t: "Dentro de tus topes", d: "Llega al día 25 sin pasarte de ningún tope.", ok: topes.length > 0 && dia >= 25 && pasados === 0, p: !topes.length ? "Fija un tope en Presupuesto" : pasados ? "Un tope ya se pasó" : "Vas bien, hasta el día 25" },
       { id: "menos", e: "📉", t: "Mejor que el mes pasado", d: "Pasado el día 10, gasta menos que el mes anterior a la misma fecha.", ok: !!rp && dia >= 10 && ant > 0 && cur < ant, p: rp && ant > 0 ? (cur < ant ? "Vas por debajo" : "Todavía no") : "Aún sin datos" },
