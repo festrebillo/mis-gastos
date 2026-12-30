@@ -977,3 +977,13 @@ input,select,textarea,.field{font-size:max(16px,calc(16px*var(--fs,1)))}
 /* últimos 4 dígitos y red un poco más arriba, no pegados al borde */
 .cw.cl .num,.cw.dis .num{bottom:28px}
 .cw.cl .r4{bottom:24px}
+/* acento del primer acceso rápido: azul de la marca en vez de aguamarina */
+.qa:first-child .qi,:root[data-t=dark] .qa:first-child .qi{background:linear-gradient(145deg,#2A7FD0,#004481)!important;color:#fff!important;box-shadow:0 6px 14px rgba(0,68,129,.32)}
+/* tarjetas un poco más pequeñas */
+.stk{margin-left:10px;margin-right:10px}
+.cw,.cw.fr:not(.v){height:190px}
+.cw:not(.fr){height:52px}
+.cw .inf{top:50px}.cw .inf .b b{font-size:calc(25px*var(--fs,1))}.cw .inf .rs{margin-top:8px}
+.cw.cl .num,.cw.dis .num{bottom:22px}.cw.cl .r4{bottom:18px}
+.cw:not(.v) .cwi{height:190px}
+.cw,.cw.fr:not(.v){height:198px}.cw:not(.v) .cwi{height:198px}.cw .inf{top:48px}.cw .inf .b b{font-size:calc(24px*var(--fs,1))}
