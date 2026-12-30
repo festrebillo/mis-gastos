@@ -1027,3 +1027,4 @@ input,select,textarea,.field{font-size:max(16px,calc(16px*var(--fs,1)))}
 
 /* con barra de estado translúcida la cabecera ya sube hasta arriba: la franja plana de color sobra */
 #cap{display:none}
+#capb{display:none}

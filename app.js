@@ -2,7 +2,7 @@
    Sin librerías. Los datos viven en tu Excel; aquí solo se guardan el enlace del script, el PIN y la última vista. */
 (function () {
   "use strict";
-  var VERSION = "1.27.1";
+  var VERSION = "1.27.2";
 
   /* ---------- utilidades ---------- */
   var $ = function (s) { return document.querySelector(s); };
@@ -1050,12 +1050,15 @@
   function ritmo() {
     var E = S.estado; if (!E) return null;
     var h = hoyE(), dm = new Date(h.getFullYear(), h.getMonth() + 1, 0).getDate(), dia = h.getDate(), rest = dm - dia + 1;
+    /* Todo se calcula con lo que YA recibiste y lo que YA salió de tu Saldo (mismo criterio que "Ahorro disponible").
+       Solo si aún no hay ningún ingreso este mes se usa el promedio de meses anteriores como referencia. */
     var cerrados = (E.ahorroMeses || []).slice(0, -1), ingEsp = E.ingresos;
-    if (cerrados.length) ingEsp = Math.max(E.ingresos, cerrados.reduce(function (s, x) { return s + x.ingresos; }, 0) / cerrados.length);
+    if (!(E.ingresos > 0) && cerrados.length) ingEsp = cerrados.reduce(function (s, x) { return s + x.ingresos; }, 0) / cerrados.length;
+    var gs = E.gastosSaldo || 0;
     var m = E.metaAhorro, obj = m ? (m.tipo === "pct" ? m.valor / 100 * ingEsp : m.valor) : 0, fp = E.fijosPendientesMonto || 0;
-    var disp = ingEsp - obj - E.gastos - fp;
-    var proy = E.gastosSaldo + (E.gastosSaldo / dia) * (dm - dia) + fp;
-    return { ingEsp: ingEsp, obj: obj, hoyPuede: Math.max(0, disp / rest), sobra: disp, ritmoDia: E.gastos / dia, proyGastos: proy, proyNeto: ingEsp - proy };
+    var disp = ingEsp - obj - gs - fp;
+    var proy = gs + (gs / dia) * (dm - dia) + fp;
+    return { ingEsp: ingEsp, obj: obj, hoyPuede: Math.max(0, disp / rest), sobra: disp, ritmoDia: gs / dia, proyGastos: proy, proyNeto: ingEsp - proy, estimado: !(E.ingresos > 0) };
   }
   function ritmoCard() {
     var R = ritmo(); if (!R) return "";
@@ -1063,11 +1066,11 @@
     var h = hoyE(), dm = new Date(h.getFullYear(), h.getMonth() + 1, 0).getDate(), dia = h.getDate(), pm = Math.round(dia / dm * 100);
     var msg = m ? (buena ? "Cumplirías tu meta de " + money(R.obj) : "Quedarías " + money(R.obj - R.proyNeto) + " por debajo de tu meta de " + money(R.obj)) : (buena ? "Terminarías el mes con ahorro" : "Terminarías el mes gastando más de lo que ingresa");
     return '<div class="card rit"><div class="rth"><span class="ico">📈</span><span class="rtt"><b>Tu ritmo del mes</b><small>Día ' + dia + ' de ' + dm + ' · ' + pm + '% del mes</small></span><span class="pill ' + (buena ? "" : "w") + '">' + (buena ? "Vas bien" : "Ojo") + '</span></div>' +
-      '<div class="rtw"><div class="rt1"><span class="rti">💵</span><small>Puedes gastar hoy</small><div class="med">' + money(R.hoyPuede) + '</div></div><div class="rt1"><span class="rti">📊</span><small>Llevas por día</small><div class="med">' + money(R.ritmoDia) + '</div></div></div>' +
+      '<div class="rtw"><div class="rt1"><span class="rti">💵</span><small>' + (R.sobra < 0 ? "Ya te pasaste por" : "Puedes gastar hoy") + '</small><div class="med"' + (R.sobra < 0 ? ' style="color:var(--bad)"' : '') + '>' + money(R.sobra < 0 ? -R.sobra : R.hoyPuede) + '</div></div><div class="rt1"><span class="rti">📊</span><small>Gastas por día (Saldo)</small><div class="med">' + money(R.ritmoDia) + '</div></div></div>' +
       '<div class="rtp"><div class="bar"><i ' + wi(pm) + '></i></div></div>' +
       '<div class="rtl"><span class="ico">🎯</span><span>Gastarías con Saldo hasta fin de mes</span><b>' + money(R.proyGastos) + '</b></div>' +
       '<div class="rtl"><span class="ico">🌱</span><span>Ahorro estimado al cierre</span><b style="color:' + (buena ? "var(--ok)" : "var(--bad)") + '">' + money(R.proyNeto) + '</b></div>' +
-      '<div class="hint rtn">' + msg + '. Es una estimación según tus hábitos de este mes y de los anteriores.</div></div>';
+      '<div class="hint rtn">' + msg + '. Calculado con ' + money(R.ingEsp) + (R.estimado ? ' de ingresos (promedio, aún no registras ingresos este mes)' : ' de ingresos del mes') + ' y ' + money(E.gastosSaldo || 0) + ' gastados con Saldo' + (R.obj ? ', menos tu meta de ahorro' : '') + '.</div></div>';
   }
   function puedoHtml() {
     var F = S.F, E = S.estado, monto = parseFloat(String(F.monto).replace(",", "."));
