@@ -2,7 +2,7 @@
    Sin librerías. Los datos viven en tu Excel; aquí solo se guardan el enlace del script, el PIN y la última vista. */
 (function () {
   "use strict";
-  var VERSION = "1.26.1";
+  var VERSION = "1.26.2";
 
   /* ---------- utilidades ---------- */
   var $ = function (s) { return document.querySelector(s); };
@@ -993,10 +993,27 @@
   $("#sheet").addEventListener("click", function (e) { if (e.target === this) cerrarHoja(); });
 
   /* ---------- datos ---------- */
+  /* tarjetas que existen en el Excel (hoja Cuentas) pero no en este teléfono (app reinstalada o teléfono nuevo): se recrean con su nombre y tipo */
+  function sincCuentas(j) {
+    var cs = (j && j.cuentas) || [], t = tarjetas(), hubo = false;
+    cs.forEach(function (c) {
+      if (c.principal || c.id === "ah" || c.id === "cr" || t.some(function (x) { return x.id === c.id; })) return;
+      t.push({ id: c.id, rol: "extra", tipo: c.tipo === "credito" ? "credito" : "debito", nombre: c.nombre || "Mi tarjeta", ult4: "", red: "", tema: c.tipo === "credito" ? "marino" : "grafito" }); hubo = true;
+    });
+    if (hubo) guardarPref();
+  }
+  /* iPhone: si la ventana quedó más baja que la pantalla (queda un hueco abajo), se estira a la pantalla completa */
+  function ajustarAlto() {
+    var ap = document.getElementById("app"); if (!ap) return;
+    var full = window.navigator.standalone && window.screen && screen.height, vh = window.innerHeight;
+    ap.style.height = (full && screen.height > vh + 2 && screen.height - vh < 160 && vh > screen.width) ? screen.height + "px" : "";
+    ap.style.bottom = ap.style.height ? "auto" : "";
+  }
+  window.addEventListener("resize", ajustarAlto); window.addEventListener("orientationchange", function () { setTimeout(ajustarAlto, 300); }); setTimeout(ajustarAlto, 50);
   function cargarEstado(silencioso) {
     if (!cfg) return;
     if (!silencioso && !S.estado) render();
-    app("estado").then(function (j) { if (!S.estado) S.anim = true; S.estado = j; S.offline = false; store("mg_estado", j); if (S.tab !== "registrar" || !silencioso) render(); if (PREF.reto) cargarReto(); evaluarLogros(); cargarRP(); cargarTipicos(); cargarViaje(false); })
+    app("estado").then(function (j) { sincCuentas(j); if (!S.estado) S.anim = true; S.estado = j; S.offline = false; store("mg_estado", j); if (S.tab !== "registrar" || !silencioso) render(); if (PREF.reto) cargarReto(); evaluarLogros(); cargarRP(); cargarTipicos(); cargarViaje(false); })
       .catch(function (e) { if (esRed(e)) { S.offline = true; if (S.tab === "inicio") render(); } else fail(e); });
   }
   function refrescarTodo() { S.G.data = null; cargarEstado(true); if (S.tab === "gastos") { render(); cargarGastos(); } }
