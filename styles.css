@@ -968,3 +968,12 @@ input,select,textarea,.field{font-size:max(16px,calc(16px*var(--fs,1)))}
 /* sin destellos repetidos: la tarjeta no brilla sola y el anillo solo se anima al entrar */
 .cw::after,.cw.dis::after{display:none!important}
 .ring .fg{animation:none}.ring.ani .fg{animation:anillo 1.5s .3s cubic-bezier(.2,.8,.2,1) both}
+/* como la maqueta: tarjetas más compactas, colores profundos, sin velo claro, franjas finas */
+.cw,.cw.fr:not(.v){height:210px;border-radius:16px;box-shadow:0 8px 20px rgba(7,33,70,.24),0 1px 3px rgba(0,0,0,.12)}
+.cw:not(.fr){height:56px}
+.cw::before{background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,0) 45%)}
+.cw.cl .nm{font-size:calc(17px*var(--fs,1));top:auto}
+.cw.cl .cwi{padding-top:13px}
+/* últimos 4 dígitos y red un poco más arriba, no pegados al borde */
+.cw.cl .num,.cw.dis .num{bottom:28px}
+.cw.cl .r4{bottom:24px}

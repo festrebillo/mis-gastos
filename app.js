@@ -2,7 +2,7 @@
    Sin librerías. Los datos viven en tu Excel; aquí solo se guardan el enlace del script, el PIN y la última vista. */
 (function () {
   "use strict";
-  var VERSION = "1.22.3";
+  var VERSION = "1.22.4";
 
   /* ---------- utilidades ---------- */
   var $ = function (s) { return document.querySelector(s); };
@@ -279,7 +279,7 @@
     rojo: { n: "Rojo", bg: "linear-gradient(135deg,#EC111A 0%,#B40D14 100%)", tx: "#FFFFFF" },
     naranja: { n: "Naranja", bg: "linear-gradient(135deg,#F28A2E 0%,#D4601A 55%,#8F3A0E 100%)", tx: "#FFFFFF" }
   };
-  var PK = 54, CH = 226, CHV = 301;                      // franja visible de cada tarjeta de atrás · alto de la tarjeta
+  var PK = 44, CH = 210, CHV = 301;                      // franja visible de cada tarjeta de atrás · alto de la tarjeta
   function tarjetas() {
     if (!PREF.cards || !PREF.cards.length) {
       PREF.cards = [{ id: "cr", rol: "credito", nombre: "Tarjeta de crédito", ult4: String(PREF.t4 || ""), red: "visa", tema: "oro" },
