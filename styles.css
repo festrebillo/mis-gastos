@@ -600,3 +600,29 @@ main{padding-bottom:96px}
 .logro{box-shadow:none}
 .mpi{border-radius:10px}
 .mpi.on{box-shadow:inset 0 0 0 1px var(--navy2)}:root[data-t=dark] .mpi.on{box-shadow:inset 0 0 0 1px var(--btn)}
+
+/* íconos de línea (reemplazan a los emoji) */
+.em{filter:none}
+svg.mgi{display:inline-block;width:1.2em;height:1.2em;vertical-align:-.22em;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ico svg.mgi,.gi svg.mgi,.lk-ic svg.mgi{width:20px;height:20px;vertical-align:middle;color:var(--navy2)}
+:root[data-t=dark] .ico svg.mgi,:root[data-t=dark] .gi svg.mgi{color:var(--sky)}
+.le svg.mgi{width:28px;height:28px;color:var(--navy2)}
+.mpi em svg.mgi{width:22px;height:22px}
+
+/* acciones rápidas (inicio) */
+.qas{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.qa{display:flex;flex-direction:column;align-items:center;gap:7px;padding:12px 4px 10px;background:var(--card);border:1px solid var(--line);border-radius:14px;font-size:12px;font-weight:600;color:var(--ink);text-align:center;line-height:1.2}
+.qa:active{background:var(--ico)}
+.qi{width:38px;height:38px;border-radius:10px;background:var(--ico);display:grid;place-items:center;color:var(--navy2)}
+.qi svg{width:21px;height:21px}
+:root[data-t=dark] .qi{color:var(--sky)}
+.cs i{border-radius:8px}
+
+/* pantalla de bienvenida sobria */
+#splash{background:#0F2747}
+#splash::before{display:none}
+#splash .sp-sa,#splash .sp-dr{display:none}
+#splash .sp-bar{fill:#7F9CC4}
+#splash .sp-nm{font-size:15px;letter-spacing:.2px;text-transform:none;color:#C9D6E8;font-weight:600;margin-top:10px}
+#splash .sp-sd{color:#A9BAD3}
+.setup,.lock{background:#0F2747}

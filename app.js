@@ -10,7 +10,7 @@
   var PREF = store("mg_pref") || {};
   PREF.tema = PREF.tema || "auto"; PREF.ocultarAlAbrir = PREF.ocultarAlAbrir === true; delete PREF.oculto; delete PREF.dock;
   function guardarPref() { store("mg_pref", PREF); }
-  if (!PREF.mig1152) { PREF.mig1152 = true; if (!PREF.color || PREF.color === "aurora") PREF.color = "neutro"; guardarPref(); }   // v1.16.0: el aspecto por defecto pasa a ser el sobrio (marino)
+  if (!PREF.mig1152) { PREF.mig1152 = true; if (location.hash.indexOf("mgtest") < 0 && location.hash.indexOf("demo") < 0) PREF.mascota = "apagada"; if (!PREF.color || PREF.color === "aurora") PREF.color = "neutro"; guardarPref(); }   // v1.16.0: el aspecto por defecto pasa a ser el sobrio (marino)
   if (!PREF.mig1141) { PREF.mig1141 = true; if (PREF.logros) delete PREF.logros.libres10; PREF.ahorroMax = 0; guardarPref(); }   // v1.14.1: el conteo de días sin gastar ya no incluye el día en curso; se reevalúa
   var PUNTOS = "••••••";
   function money(n) { return "S/ " + (S.ocultoTodo ? PUNTOS : Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })); }
@@ -26,30 +26,20 @@
   }
   function aplicarPantalla() { document.documentElement.classList.toggle("dock", PREF.flotante !== true); }
   /* ---------- colores de acento (negro de base + combinación de colores a elegir) ---------- */
-  var COLORES = [
+  var COLORES = [                                       // tonos sobrios de un solo color (sin degradados)
     { id: "neutro", n: "Marino" },
-    { id: "aurora", n: "Aurora", a1: "#22D3EE", a2: "#8B5CF6", t: "#10143A" },
-    { id: "fogata", n: "Fogata", a1: "#FFC24A", a2: "#FF6A1F", t: "#1E150E" },
-    { id: "coral", n: "Coral", a1: "#22D3EE", a2: "#FF7A59", t: "#241410" },
-    { id: "oceano", n: "Océano", a1: "#2DD4BF", a2: "#3B82F6", t: "#0A1A33" },
-    { id: "atardecer", n: "Atardecer", a1: "#FB923C", a2: "#F0629F", t: "#22102A" },
-    { id: "neon", n: "Neón", a1: "#22D3EE", a2: "#E879F9", t: "#1A0F2E" },
-    { id: "hielo", n: "Hielo y fuego", a1: "#67E8F9", a2: "#FB7185", t: "#1E1020" },
-    { id: "galaxia", n: "Galaxia", a1: "#22D3EE", a2: "#F472B6", t: "#150F2E" },
-    { id: "selva", n: "Selva", a1: "#34D399", a2: "#06B6D4", t: "#08201C" },
-    { id: "sakura", n: "Sakura", a1: "#F9A8D4", a2: "#A78BFA", t: "#261022" },
-    { id: "lava", n: "Lava", a1: "#FB923C", a2: "#EF4444", t: "#240D0A" },
-    { id: "lima", n: "Lima", a1: "#A3E635", a2: "#22C55E", t: "#0E1E0A" },
-    { id: "medianoche", n: "Medianoche", a1: "#60A5FA", a2: "#6366F1", t: "#070B24" },
-    { id: "cereza", n: "Cereza", a1: "#FB7185", a2: "#F43F5E", t: "#250A12" },
-    { id: "mandarina", n: "Mandarina", a1: "#FBBF24", a2: "#F97316", t: "#231409" }
+    { id: "acero", n: "Azul acero", a1: "#2F5D8C", a2: "#2F5D8C", t: "#0C1A2B" },
+    { id: "grafito", n: "Grafito", a1: "#3B4351", a2: "#3B4351", t: "#12151B" },
+    { id: "bosque", n: "Verde bosque", a1: "#1F6B50", a2: "#1F6B50", t: "#0B1F18" },
+    { id: "vino", n: "Vino", a1: "#7A2E3F", a2: "#7A2E3F", t: "#1D0C12" },
+    { id: "petroleo", n: "Petróleo", a1: "#1B6A78", a2: "#1B6A78", t: "#0A1E22" }
   ];
   function hexRgb(h) { return [1, 3, 5].map(function (i) { return parseInt(h.slice(i, i + 2), 16) || 0; }); }
   function hexLum(h) { var c = hexRgb(h).map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
   function hexMix(a, b, t) { var x = hexRgb(a), y = hexRgb(b); return "#" + x.map(function (v, i) { return ("0" + Math.round(v + (y[i] - v) * t).toString(16)).slice(-2); }).join(""); }
   function colorActual() {
     var id = PREF.color || "neutro";
-    if (id === "custom" && PREF.colorCustom) return { id: "custom", n: "Tu combinación", a1: PREF.colorCustom.a1, a2: PREF.colorCustom.a2, t: hexMix(PREF.colorCustom.a2, "#000000", 0.85) };
+    if (id === "custom" && PREF.colorCustom) return { id: "custom", n: "Tu color", a1: PREF.colorCustom.a1, a2: PREF.colorCustom.a2, t: hexMix(PREF.colorCustom.a2, "#000000", 0.85) };
     return COLORES.filter(function (x) { return x.id === id; })[0] || COLORES[1];
   }
   function aplicarColor() {
@@ -247,28 +237,50 @@
     var pm = cofreMes(); if (!pm || !S.estado) return "";
     return filaG("🎁", "Tu cofre de " + esc(nomMes(pm)), "Está listo para abrir", "", 'data-a="cofre" data-v="' + pm + '"');
   }
+  /* acciones rápidas (como en una app de banco): un toque lleva directo a cada registro */
+  function accionesRapidas() {
+    function q(id, ico, txt) { return '<button class="qa" data-a="qa" data-v="' + id + '"><span class="qi">' + (window.MGE ? MGE.svg(ico) : "") + '</span><span>' + txt + '</span></button>'; }
+    return '<div class="qas">' + q("gasto", "up", "Registrar gasto") + q("ingreso", "down", "Registrar ingreso") + q("qr", "camera", "Escanear boleta") + q("fijos", "home", "Gastos fijos") + '</div>';
+  }
+  /* últimos movimientos: los 5 más recientes del mes */
+  function cargarUltimos() {
+    if (S.UMc || !cfg) return; S.UMc = true;
+    app("gastos", { mes: mesActual(), q: "", categoria: "", metodo: "" }).then(function (j) { S.UM = (j && j.gastos || []).slice(0, 5); if (S.tab === "inicio") render(); }).catch(function () { S.UMc = false; });
+  }
+  function ultimosMov() {
+    if (!S.UM) { cargarUltimos(); return ""; }
+    if (!S.UM.length) return "";
+    var h = '<div class="sec"><span>Últimos movimientos</span><button class="linkbtn" data-a="tab" data-v="gastos">Ver todos</button></div><div class="card lista">';
+    S.UM.forEach(function (g) {
+      h += '<div class="swr"><div class="fg"><button class="it" data-a="verUM" data-v="' + g.fila + '"><span class="ico">' + g.emoji + '</span><span class="t"><b>' + esc(g.lugar) + '</b><small>' + esc(fechaCorta(g.fecha)) + ' · ' + esc(g.categoria) + '</small></span>' +
+        '<span class="m">− ' + money(g.monto) + '<small class="' + (g.metodo === "Tarjeta de Crédito" ? "tc" : "") + '">' + (g.metodo === "Tarjeta de Crédito" ? "Tarjeta" : "Saldo") + '</small></span></button></div></div>';
+    });
+    return h + '</div>';
+  }
   function vistaInicio() {
     var E = S.estado;
     if (!E) return skel(3);
-    var h = bannerCola() + (S.offline ? '<div class="hint" style="text-align:center">📴 Sin conexión · mostrando tus últimos datos guardados</div>' : "");
-    h += '<div class="cc hero"><div class="rowh"><span class="lbl">Ahorro disponible hoy</span>' + ojoK("ahorro", true) + '</div><div class="big"' + (visK("ahorro") ? ' data-n="' + E.ahorro + '"' : "") + '>' + bigK(E.ahorro, "ahorro") + '</div>' +
-      (E.reserva > 0 ? '<div class="kv" style="margin-top:10px"><span>🔒 Reservado para fijos</span><b>' + mk(E.reserva, "ahorro") + '</b></div>' : "") + '</div>';
+    var h = bannerCola() + (S.offline ? '<div class="hint" style="text-align:center">Sin conexión · mostrando tus últimos datos guardados</div>' : "");
+    h += '<div class="cc hero"><div class="rowh"><span class="lbl">Ahorro disponible</span>' + ojoK("ahorro", true) + '</div><div class="big"' + (visK("ahorro") ? ' data-n="' + E.ahorro + '"' : "") + '>' + bigK(E.ahorro, "ahorro") + '</div>' +
+      (E.reserva > 0 ? '<div class="kv" style="margin-top:10px"><span>Reservado para fijos</span><b>' + mk(E.reserva, "ahorro") + '</b></div>' : "") + '</div>';
+    h += accionesRapidas();
     var t = E.tarjeta, pc = E.ingresos > 0 ? Math.min(100, Math.round(E.gastos / E.ingresos * 100)) : 0;
     h += '<div class="pair">';
-    if (t) h += '<div class="card mc" data-md="deuda"><div class="rowh"><span class="lbl">Deuda tarjeta</span>' + ojoK("deuda", true) + '</div><div class="med"' + (visK("deuda") ? ' data-n="' + t.deuda + '"' : "") + '>' + bigK(t.deuda, "deuda") + '</div>' +
+    if (t) h += '<div class="card mc" data-md="deuda"><div class="rowh"><span class="lbl">Tarjeta de crédito</span>' + ojoK("deuda", true) + '</div><div class="med"' + (visK("deuda") ? ' data-n="' + t.deuda + '"' : "") + '>' + bigK(t.deuda, "deuda") + '</div>' +
       '<div class="hint">' + (t.diasLimite === null ? "Sin fecha límite" : "Vence en <b>" + t.diasLimite + " días</b>") + '</div><div class="hint">A pagar ' + mk(t.pendiente, "deuda") + (t.limite ? " antes del " + esc(fechaCorta(t.limite).slice(0, 5)) : "") + '</div></div>';
     h += '<div class="card mc"><span class="lbl">Gastado este mes</span><div class="med">' + money(E.gastos) + '</div><div class="bar' + (E.gastos > E.ingresos ? ' b' : '') + '"><i ' + wi(pc) + '></i></div>' +
-      '<div class="hint">💵 ' + money(E.gastosSaldo) + ' · 💳 ' + money(E.gastosTarjeta) + '</div></div></div>';
-    h += '<div class="grp">' + metaFila(E) + cofreFila() + '</div>' + fraseHtml();
-    h += mpCard() + viajeCard() + ritmoCard() + retoCard() + atajosInicio();
-    if (E.fijosPendientes > 0) h += '<button class="alert" data-a="ir" data-v="fijos"><span>⚠️</span><span style="flex:1;text-align:left">Fijos pendientes: <b>' + money(E.fijosPendientesMonto) + '</b> (' + E.fijosPendientes + ')</span><span class="chev">›</span></button>';
+      '<div class="hint">Saldo ' + money(E.gastosSaldo) + ' · Tarjeta ' + money(E.gastosTarjeta) + '</div></div></div>';
+    if (E.fijosPendientes > 0) h += '<button class="alert" data-a="ir" data-v="fijos"><span style="flex:1;text-align:left">Fijos pendientes este mes: <b>' + money(E.fijosPendientesMonto) + '</b> (' + E.fijosPendientes + ')</span><span class="chev">›</span></button>';
+    h += ultimosMov();
+    h += '<div class="grp">' + metaFila(E) + '</div>' + viajeCard() + ritmoCard();
     var conTope = E.presupuesto.filter(function (p) { return p.tope && !p.referencia; }).sort(function (a, b) { return (b.pct || 0) - (a.pct || 0); }).slice(0, 4);
     if (conTope.length) {
       h += '<div class="sec"><span>Presupuesto</span><button class="linkbtn" data-a="ir" data-v="presupuesto">Ver todo</button></div><div class="card">';
       conTope.forEach(function (p) { h += filaPres(p, false); });
       h += '</div>';
     }
-    (E.avisos || []).forEach(function (a) { h += '<div class="alert">ℹ️ ' + esc(a) + '</div>'; });
+    (E.avisos || []).forEach(function (a) { h += '<div class="alert">' + esc(a) + '</div>'; });
+    h += '<div class="filt"><button class="chip" data-a="ir" data-v="informes">Informes y gráficas</button><button class="chip" data-a="ir" data-v="logros">Logros y retos</button></div>';
     return h;
   }
   function claseEstado(pct) { return pct === null ? "" : pct > 100 ? "b" : pct >= 80 ? "w" : "ok"; }
@@ -379,7 +391,7 @@
     return call(body).then(function (j) {
       if (j.status === "error") throw new Error(j.mensaje);
       if (desdeForm) { var modo = S.F.modo; S.F = nuevoForm(); S.F.modo = modo; }
-      S.G.data = null; S.T.cargado = false; S.retoTs = 0;
+      S.G.data = null; S.UM = null; S.UMc = false; S.T.cargado = false; S.retoTs = 0;
       toast(j.mensaje || "✅ Guardado", "ok", 4800); celebrar(); cargarEstado(true); render(); enviarCola(false); reaccionTarjeta(body);
     }).catch(function (e) {
       if (desdeForm) S.F.guardando = false;
@@ -643,7 +655,7 @@
     h += '<div class="sec"><span>Regla 50 / 30 / 20</span></div><div class="card"><div class="kv"><span>Necesidades (meta 50%)</span><b>' + D.necesidades + '%</b></div><div class="kv"><span>Gustos (meta 30%)</span><b>' + D.gustos + '%</b></div><div class="kv"><span>Ahorro (meta 20%)</span><b>' + D.ahorro + '%</b></div></div>';
     return h;
   }
-  var PAL_L = ["#0B0B0D", "#34343A", "#5B5B63", "#82828A", "#A6A6AE", "#C2C2C9", "#D6D6DB", "#E4E4E8"];
+  var PAL_L = ["#0F2747", "#244A7C", "#3E6BA3", "#6A93C2", "#97B4D6", "#B9CDE4", "#D3E0EF", "#E7EEF6"];
   function PALc() { return document.documentElement.getAttribute("data-t") === "dark" ? PAL_L.slice().reverse() : PAL_L; }
   function donutCard(D) {
     var arr = D.categorias.filter(function (c) { return c.monto > 0; });
@@ -679,16 +691,16 @@
       [["auto", "Automático"], ["claro", "Claro"], ["oscuro", "Oscuro"]].map(function (o) { return '<button class="' + (PREF.tema === o[0] ? "on" : "") + '" data-a="tema" data-v="' + o[0] + '">' + o[1] + '</button>'; }).join("") +
       '</div><p class="hint" style="margin-top:6px">«Automático» sigue el modo claro u oscuro de tu iPhone.</p></div>';
     var cc = colorActual(), pk = cc.a1 ? cc : COLORES[1];
-    h += '<div class="card"><div class="lbl">Colores</div><p class="hint" style="margin-top:4px">El negro sigue de base; elige la combinación de colores de botones, barras y pantalla de carga.</p><div class="csw">' +
-      COLORES.map(function (x) { return '<button class="cs' + (cc.id === x.id ? " on" : "") + '" data-a="color" data-v="' + x.id + '" aria-label="' + esc(x.n) + '"><i style="background:' + (x.a1 ? "linear-gradient(135deg," + x.a1 + "," + x.a2 + ")" : "linear-gradient(135deg,#0B0B0B,#8A8A92)") + '"></i><span>' + esc(x.n) + '</span></button>'; }).join("") +
-      '</div><div class="lbl" style="margin-top:14px">Personalizar</div><div class="row2" style="margin-top:6px"><label class="cpk"><input type="color" id="c-a1" value="' + pk.a1 + '"><span>Color 1</span></label><label class="cpk"><input type="color" id="c-a2" value="' + pk.a2 + '"><span>Color 2</span></label></div>' +
-      (cc.id === "custom" ? '<p class="hint" style="margin-top:6px">Usando tu combinación personalizada.</p>' : "") + '</div>';
+    h += '<div class="card"><div class="lbl">Colores</div><p class="hint" style="margin-top:4px">Elige el color de acento de botones, barras y selecciones.</p><div class="csw">' +
+      COLORES.map(function (x) { return '<button class="cs' + (cc.id === x.id ? " on" : "") + '" data-a="color" data-v="' + x.id + '" aria-label="' + esc(x.n) + '"><i style="background:' + (x.a1 ? x.a1 : "#14315C") + '"></i><span>' + esc(x.n) + '</span></button>'; }).join("") +
+      '</div><div class="lbl" style="margin-top:14px">Otro color</div><div class="row2" style="margin-top:6px"><label class="cpk"><input type="color" id="c-a1" value="' + pk.a1 + '"><span>Elegir color</span></label></div>' +
+      (cc.id === "custom" ? '<p class="hint" style="margin-top:6px">Usando tu color personalizado.</p>' : "") + '</div>';
     h += '<div class="card"><div class="lbl">Mascota</div><div class="seg" style="margin-top:8px">' +
       [["activa", "Activa"], ["tranquila", "Tranquila"], ["apagada", "Apagada"]].map(function (o) { return '<button class="' + ((PREF.mascota || "activa") === o[0] ? "on" : "") + '" data-a="mascota" data-v="' + o[0] + '">' + o[1] + '</button>'; }).join("") +
       '</div><p class="hint" style="margin-top:6px">Fergard, tu dragón, pasea y hace travesuras mientras la app está abierta (salta entre tus tarjetas, juega con tu meta y reacciona cuando usas la tarjeta), sin tapar nada ni bloquear tus toques. «Tranquila»: solo duerme y escupe chispas en su sitio. En «Registrar» se esconde mientras escribes. Evoluciona con tus logros.</p></div>';
-    h += '<div class="card"><div class="lbl">Emoticones</div><div class="seg" style="margin-top:8px">' +
-      [["ms", "Microsoft"], ["sys", "Del teléfono"]].map(function (o) { return '<button class="' + ((PREF.emoji || "ms") === o[0] ? "on" : "") + '" data-a="emoji" data-v="' + o[0] + '">' + o[1] + '</button>'; }).join("") +
-      '</div><p class="hint" style="margin-top:6px">Los emoticones de Microsoft se ven igual en todos los teléfonos. «Del teléfono» usa los de Apple.</p></div>';
+    h += '<div class="card"><div class="lbl">Íconos</div><div class="seg" style="margin-top:8px">' +
+      [["ms", "Iconos de línea"], ["sys", "Del teléfono"]].map(function (o) { return '<button class="' + ((PREF.emoji || "ms") === o[0] ? "on" : "") + '" data-a="emoji" data-v="' + o[0] + '">' + o[1] + '</button>'; }).join("") +
+      '</div><p class="hint" style="margin-top:6px">Íconos de línea de un solo tono (aspecto sobrio). «Del teléfono» muestra los emoticones de Apple.</p></div>';
     h += '<div class="card"><div class="lbl">Inicio rápido</div><button class="cb' + (PREF.abrirRegistrar ? " on" : "") + '" data-a="abrirRegistrar" style="margin-top:4px"><span class="box">' + (PREF.abrirRegistrar ? "✓" : "") + '</span><span style="flex:1">Abrir la app directamente en «Registrar» con el teclado de números</span></button></div>';
     h += '<div class="card"><div class="lbl">Barra inferior</div><div class="seg" style="margin-top:8px">' +
       [[false, "Pegada abajo"], [true, "Flotante"]].map(function (o) { return '<button class="' + ((PREF.flotante === true) === o[0] ? "on" : "") + '" data-a="barra" data-v="' + o[0] + '">' + o[1] + '</button>'; }).join("") +
@@ -1260,7 +1272,7 @@
   function vistaLogros() {
     var L = logrosDef(), n = L.filter(logroOn).length, rp = S.RP;
     var h = '<div class="cc"><div class="lbl">Tus logros</div><div class="big">' + n + ' <sm>de ' + L.length + '</sm></div>' +
-      (function () { var q = ahorroDatos(); return q ? '<div class="kv" style="margin-top:8px"><span>💰 Sin gastar (seguidos)</span><b>' + q.racha + (q.racha === 1 ? " día" : " días") + '</b></div><div class="kv"><span>🌱 Días sin gastar este mes</span><b>' + q.dias + '</b></div>' : ""; })() + '</div>' + (window.MGM && MGM.ok() ? MGM.tarjeta() : "") + mpCard() + mpHistorial() + '<div class="lgg">';
+      (function () { var q = ahorroDatos(); return q ? '<div class="kv" style="margin-top:8px"><span>💰 Sin gastar (seguidos)</span><b>' + q.racha + (q.racha === 1 ? " día" : " días") + '</b></div><div class="kv"><span>🌱 Días sin gastar este mes</span><b>' + q.dias + '</b></div>' : ""; })() + '</div>' + (window.MGM && MGM.ok() ? MGM.tarjeta() : "") + '<div class="grp">' + cofreFila() + '</div>' + mpCard() + retoCard() + mpHistorial() + '<div class="lgg">';
     L.forEach(function (x) {
       var f = PREF.logros && PREF.logros[x.id], on = logroOn(x);
       h += '<div class="logro' + (on ? " on" : "") + '"><span class="le">' + x.e + '</span><b>' + esc(x.t) + '</b><small>' + esc(x.d) + '</small><em>' + (on ? "✓ " + (f ? fechaCorta(f) : "Hoy") : esc(x.p)) + '</em></div>';
@@ -1492,6 +1504,12 @@
     elegirCat: function () { hojaCategorias(); },
     cat: function (v) { S.F.catAuto = (v === S.F.habitual); S.F.cat = v; cerrarHoja(); render(); if (!S.F.monto) { var mm = $("#f-monto"); if (mm) mm.focus(); } },
     guardar: guardar,
+    qa: function (v) {
+      if (v === "fijos") { acciones.ir("fijos"); return; }
+      S.F.modo = v === "ingreso" ? "ingreso" : "gasto"; S.tab = "registrar"; S.sub = null; S.anim = true; render();
+      if (v === "qr") { try { acciones.hojaQR(); } catch (e) {} } else { var m0 = $("#f-monto"); if (m0) m0.focus(); }
+    },
+    verUM: function () { acciones.tab("gastos"); },
     mpDetalle: hojaMes, cofre: function (v) { hojaCofre(v); }, cofreAbrir: function (v) { cofreAbrir(v); },
     raroSi: function () { var k = mesActual(); PREF.raros = PREF.raros || {}; PREF.raros[k] = (PREF.raros[k] || 0) + 1; guardarPref(); S.raroOk = true; cerrarHoja(); guardar(); },
     raroSug: function (v) { S.F.monto = String(v); cerrarHoja(); render(); var m = $("#f-monto"); if (m) m.focus(); },
@@ -1718,10 +1736,10 @@
   if (cfg && !cfg.demo && PREF.lock) { S.locked = true; S.lockIn = ""; }
   if (PREF.abrirRegistrar) S.tab = "registrar";
   document.addEventListener("input", function (e) {                  // selector «Personalizar» de Ajustes
-    if (e.target.id !== "c-a1" && e.target.id !== "c-a2") return;
-    PREF.color = "custom"; PREF.colorCustom = { a1: $("#c-a1").value, a2: $("#c-a2").value }; guardarPref(); aplicarColor();
+    if (e.target.id !== "c-a1") return;
+    PREF.color = "custom"; PREF.colorCustom = { a1: $("#c-a1").value, a2: $("#c-a1").value }; guardarPref(); aplicarColor();
   });
-  document.addEventListener("change", function (e) { if (e.target.id === "c-a1" || e.target.id === "c-a2") render(); });
+  document.addEventListener("change", function (e) { if (e.target.id === "c-a1") render(); });
   bioDetectar();
   S.anim = true;
   render();

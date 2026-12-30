@@ -10,7 +10,7 @@ App para iPhone (y cualquier navegador) que registra y consulta tus gastos. Se c
 | `sw.js`, `manifest.webmanifest`, `icon-*.png` | Instalación en la pantalla de inicio y arranque rápido |
 
 ## Pantallas
-Inicio · Registrar (gasto o ingreso, con lugares sugeridos y categoría automática) · Gastos (historial por mes, búsqueda, filtros, editar y borrar) · Tarjeta y ahorro (deuda, fecha límite automática, conciliación con el banco, ahorro mes a mes, metas) · Más (Presupuesto con topes editables, Gastos fijos, Informes, Ajustes).
+Inicio (ahorro, acciones rápidas, últimos movimientos) · Registrar (gasto o ingreso, con lugares sugeridos y categoría automática) · Gastos (historial por mes, búsqueda, filtros, editar y borrar) · Tarjeta y ahorro (deuda, fecha límite automática, conciliación con el banco, ahorro mes a mes, metas) · Más (Presupuesto con topes editables, Gastos fijos, Informes, Ajustes).
 
 ## Seguridad
 - La página **no contiene tu enlace ni tu PIN**: se escriben una sola vez en el teléfono y se guardan solo ahí.
