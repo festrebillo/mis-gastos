@@ -2,7 +2,7 @@
    Sin librerías. Los datos viven en tu Excel; aquí solo se guardan el enlace del script, el PIN y la última vista. */
 (function () {
   "use strict";
-  var VERSION = "1.26.0";
+  var VERSION = "1.26.1";
 
   /* ---------- utilidades ---------- */
   var $ = function (s) { return document.querySelector(s); };
@@ -24,7 +24,7 @@
   var mq = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
   function aplicarTema() {
     var oscuro = PREF.tema === "oscuro" || (PREF.tema === "auto" && mq && mq.matches);
-    document.documentElement.setAttribute("data-t", oscuro ? "dark" : "light");
+    document.documentElement.setAttribute("data-t", oscuro ? "dark" : "light"); barraEstado();
   }
   function aplicarPantalla() { document.documentElement.classList.toggle("dock", PREF.flotante !== true); }
   /* ---------- colores de acento (negro de base + combinación de colores a elegir) ---------- */
@@ -45,14 +45,20 @@
     return COLORES.filter(function (x) { return x.id === id; })[0] || COLORES[1];
   }
   function aplicarColor() {
-    var c = colorActual(), r = document.documentElement.style, k = ["--a1", "--a2", "--tint", "--onacc", "--focus"];
-    if (!c.a1) { k.forEach(function (p) { r.removeProperty(p); }); document.documentElement.removeAttribute("data-c"); return; }
+    var c = colorActual(), r = document.documentElement.style, k = ["--a1", "--a2", "--tint", "--onacc", "--focus", "--core", "--navy2", "--c1", "--c2", "--c3", "--hdr", "--g1", "--g2", "--g3", "--btn", "--btng", "--pon"];
+    if (!c.a1) { k.forEach(function (p) { r.removeProperty(p); }); document.documentElement.removeAttribute("data-c"); barraEstado(); return; }
     var rgb = hexRgb(c.a1);
     r.setProperty("--a1", c.a1); r.setProperty("--a2", c.a2); r.setProperty("--tint", c.t);
     r.setProperty("--onacc", Math.min(hexLum(c.a1), hexLum(c.a2)) < 0.15 ? "#FFFFFF" : "#05131B");     // texto legible sobre el degradado
     r.setProperty("--focus", "rgba(" + rgb.join(",") + ",.28)");
+    var a1 = c.a1, d1 = hexMix(a1, "#000000", 0.35), d2 = hexMix(a1, "#000000", 0.62);
+    r.setProperty("--core", a1); r.setProperty("--navy2", a1); r.setProperty("--c1", hexMix(a1, "#FFFFFF", 0.1)); r.setProperty("--c2", d2); r.setProperty("--c3", hexMix(a1, "#FFFFFF", 0.18));
+    r.setProperty("--hdr", d1); r.setProperty("--g1", d1); r.setProperty("--g2", hexMix(a1, "#000000", 0.48)); r.setProperty("--g3", d2);
+    r.setProperty("--btn", a1); r.setProperty("--btng", a1); r.setProperty("--pon", a1);
     document.documentElement.setAttribute("data-c", "1");
+    barraEstado();
   }
+  function barraEstado() { var m = document.querySelector('meta[name="theme-color"]'); if (m) { var g = getComputedStyle(document.documentElement).getPropertyValue("--g1").trim(); if (g) m.setAttribute("content", g); } }
   aplicarColor();
   aplicarTema(); aplicarPantalla();
   if (mq && mq.addEventListener) mq.addEventListener("change", aplicarTema);
