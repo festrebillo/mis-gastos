@@ -2,7 +2,7 @@
    Sin librerías. Los datos viven en tu Excel; aquí solo se guardan el enlace del script, el PIN y la última vista. */
 (function () {
   "use strict";
-  var VERSION = "1.16.0";
+  var VERSION = "1.22.1";
 
   /* ---------- utilidades ---------- */
   var $ = function (s) { return document.querySelector(s); };
@@ -10,6 +10,8 @@
   var PREF = store("mg_pref") || {};
   PREF.tema = PREF.tema || "auto"; PREF.ocultarAlAbrir = PREF.ocultarAlAbrir === true; delete PREF.oculto; delete PREF.dock;
   function guardarPref() { store("mg_pref", PREF); }
+  function aplicarFs() { var v = Math.max(85, Math.min(130, Number(PREF.fs) || 100)); document.documentElement.style.setProperty("--fs", String(v / 100)); }
+  aplicarFs();
   if (!PREF.mig1152) { PREF.mig1152 = true; if (location.hash.indexOf("mgtest") < 0 && location.hash.indexOf("demo") < 0) PREF.mascota = "apagada"; if (!PREF.color || PREF.color === "aurora") PREF.color = "neutro"; guardarPref(); }   // v1.16.0: el aspecto por defecto pasa a ser el sobrio (marino)
   if (!PREF.mig1141) { PREF.mig1141 = true; if (PREF.logros) delete PREF.logros.libres10; PREF.ahorroMax = 0; guardarPref(); }   // v1.14.1: el conteo de días sin gastar ya no incluye el día en curso; se reevalúa
   var PUNTOS = "••••••";
@@ -181,7 +183,7 @@
     document.documentElement.setAttribute("data-s", "main");
     var h = "", m = "";
     var E = S.estado;
-    if (S.tab === "inicio") { h = header(fechaHoyLarga(), saludo() + ", <b>" + esc(E ? E.nombre : "") + '</b>', accionesHdr()); m = vistaInicio(); }
+    if (S.tab === "inicio") { h = headerInicio(E); m = vistaInicio(); }
     else if (S.tab === "registrar") { h = header("Nuevo registro", "Registrar"); m = vistaRegistrar(); }
     else if (S.tab === "gastos") { h = header("Historial", "Gastos", accionesHdr()); m = vistaGastos(); }
     else if (S.tab === "tarjeta") { h = header("Tarjeta de crédito", "Tarjeta y ahorro", accionesHdr()); m = vistaTarjeta(); }
@@ -213,7 +215,7 @@
     var ok = m.logrado >= m.objetivo && m.objetivo > 0, pc = m.objetivo > 0 ? Math.max(0, Math.min(100, Math.round(m.logrado / m.objetivo * 100))) : 0;
     var falta = Math.max(0, m.objetivo - m.logrado);
     return '<button class="card" data-a="hojaMeta" data-md="meta"><div class="rowh"><span class="lbl">Meta de ahorro del mes</span><span class="hint">' + (m.tipo === "pct" ? m.valor + " % de tus ingresos" : money(m.valor) + " al mes") + '</span></div>' +
-      '<div class="med" style="margin-top:4px">' + money(m.logrado) + ' <span style="font-size:14px;color:var(--mut);font-weight:600">de ' + money(m.objetivo) + '</span></div>' +
+      '<div class="med" style="margin-top:4px">' + money(m.logrado) + ' <span style="font-size:calc(12px*var(--fs,1));color:var(--mut);font-weight:600">de ' + money(m.objetivo) + '</span></div>' +
       '<div class="bar' + (ok ? " ok" : "") + '"><i ' + wi(pc) + '></i></div>' +
       '<div class="hint" style="margin-top:6px">' + (m.logrado < 0 ? "Este mes llevas más gastos que ingresos." : ok ? "🎉 ¡Meta cumplida este mes!" : "Te faltan " + money(falta) + " para tu meta") + '</div></button>';
   }
@@ -245,7 +247,144 @@
   /* últimos movimientos: los 5 más recientes del mes */
   function cargarUltimos() {
     if (S.UMc || !cfg) return; S.UMc = true;
-    app("gastos", { mes: mesActual(), q: "", categoria: "", metodo: "" }).then(function (j) { S.UM = (j && j.gastos || []).slice(0, 5); if (S.tab === "inicio") render(); }).catch(function () { S.UMc = false; });
+    var ant = new Date().getDate() <= 6 ? app("gastos", { mes: mesMover(mesActual(), -1), q: "", categoria: "", metodo: "" }).catch(function () { return { gastos: [] }; }) : Promise.resolve({ gastos: [] });
+    Promise.all([app("gastos", { mes: mesActual(), q: "", categoria: "", metodo: "" }), ant]).then(function (r) {
+      var a = (r[0] && r[0].gastos) || []; S.UMall = a.concat((r[1] && r[1].gastos) || []); S.UM = a.slice(0, 5); if (S.tab === "inicio") render();
+    }).catch(function () { S.UMc = false; });
+  }
+  /* gasto de los últimos 7 días (barras en la cabecera de Inicio) */
+  function semana7() {
+    var dias = [], hoy = new Date(), i, L = ["D", "L", "M", "M", "J", "V", "S"], tot = {};
+    (S.UMall || []).forEach(function (g) { var d = parseF(g.fecha); if (d) { var k = ymd(d); tot[k] = (tot[k] || 0) + (Number(g.monto) || 0); } });
+    for (i = 6; i >= 0; i--) { var d = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - i); dias.push({ l: L[d.getDay()], v: tot[ymd(d)] || 0, hoy: i === 0 }); }
+    var mx = Math.max.apply(null, dias.map(function (x) { return x.v; })), suma = dias.reduce(function (a, x) { return a + x.v; }, 0);
+    return '<div class="w7"><div class="w7t"><span>Tus gastos · últimos 7 días</span><b>' + (S.UMall ? money(suma) : "") + '</b></div><div class="w7b">' +
+      dias.map(function (x) { var h = !S.UMall ? 14 : x.v > 0 ? Math.max(10, Math.round(x.v / mx * 100)) : 4; return '<div class="' + (x.hoy ? "hoy" : "") + '"><i style="height:' + h + '%"></i><span>' + x.l + '</span></div>'; }).join("") + '</div></div>';
+  }
+  function headerInicio(E) {
+    var top = header(fechaHoyLarga(), saludo() + ", <b>" + esc(E ? E.nombre : "") + '</b>', accionesHdr());
+    if (!E) return top;
+    return top + '<div class="hh"><div class="rowh"><span class="lbl">Mi posición · Ahorro disponible</span>' + ojoK("ahorro", true) + '</div><div class="big"' + (visK("ahorro") ? ' data-n="' + E.ahorro + '"' : "") + '>' + bigK(E.ahorro, "ahorro") + '</div>' +
+      (E.reserva > 0 ? '<span class="rsv">Reservado para fijos · <b>' + mk(E.reserva, "ahorro") + '</b></span>' : "") + '</div>';
+  }
+  /* ---- tarjetas (pila estilo Wallet) ---- */
+  var TEMAS = {
+    oro: { n: "Dorado", bg: "linear-gradient(135deg,#86692F 0%,#A38743 50%,#CDB462 100%)", tx: "#FFFFFF" },
+    platino: { n: "Platino", bg: "linear-gradient(135deg,#E8ECF2 0%,#B5BEC9 50%,#7E8896 100%)", tx: "#17202C" },
+    grafito: { n: "Grafito", bg: "linear-gradient(135deg,#3A4150 0%,#1D2330 60%,#0E121B 100%)", tx: "#FFFFFF" },
+    marino: { n: "Azul marino", bg: "linear-gradient(135deg,#1F4C9E 0%,#12326F 50%,#0A1F4A 100%)", tx: "#FFFFFF" },
+    azul: { n: "Azul", bg: "linear-gradient(135deg,#1E7BEF 0%,#2A4FD0 52%,#4B35B8 100%)", tx: "#FFFFFF" },
+    turquesa: { n: "Turquesa", bg: "linear-gradient(135deg,#0E9FB5 0%,#0C7C98 50%,#0B5E85 100%)", tx: "#FFFFFF" },
+    verde: { n: "Verde", bg: "linear-gradient(135deg,#0FA37F 0%,#0B7A66 50%,#075248 100%)", tx: "#FFFFFF" },
+    rojo: { n: "Rojo", bg: "linear-gradient(135deg,#EC111A 0%,#B40D14 100%)", tx: "#FFFFFF" },
+    naranja: { n: "Naranja", bg: "linear-gradient(135deg,#F28A2E 0%,#D4601A 55%,#8F3A0E 100%)", tx: "#FFFFFF" }
+  };
+  var PK = 54, CH = 226, CHV = 301;                      // franja visible de cada tarjeta de atrás · alto de la tarjeta
+  function tarjetas() {
+    if (!PREF.cards || !PREF.cards.length) {
+      PREF.cards = [{ id: "cr", rol: "credito", nombre: "Tarjeta de crédito", ult4: String(PREF.t4 || ""), red: "visa", tema: "oro" },
+        { id: "ah", rol: "ahorro", nombre: "Cuenta de ahorro", ult4: "", red: "visa", tema: "marino" }];
+      delete PREF.t4; guardarPref();
+    }
+    return PREF.cards;
+  }
+  function frenteId() { var t = tarjetas(); return S.frente && t.some(function (c) { return c.id === S.frente; }) ? S.frente : "cr"; }
+  function ordenTarjetas() { var f = frenteId(), t = tarjetas(); return t.filter(function (c) { return c.id !== f; }).concat(t.filter(function (c) { return c.id === f; })); }
+  function logoRed(r) { return r === "visa" ? '<span class="rd visa">VISA</span>' : r === "mc" ? '<span class="rd mc"><i></i><i></i></span>' : ""; }
+  function tipoTxt(c) { return c.rol === "credito" || c.tipo === "credito" ? "Crédito" : "Débito"; }
+  function esCred(c) { return c.rol === "credito" || (c.rol === "extra" && c.tipo === "credito"); }
+  /* información que va DENTRO de la tarjeta: débito = ahorro (monto, ingresó, gastó) · crédito = deuda (a pagar, fecha, total) */
+  function cwInfo(c, E) {
+    var t = E.tarjeta, it = function (l, v, big) { return '<div' + (big ? ' class="b"' : "") + '><small>' + l + '</small><b>' + v + '</b></div>'; };
+    if (c.rol === "credito" && t) return it("A pagar este mes", mk(t.pendiente, "deuda"), 1) + '<div class="rs">' + it("Pagar antes del", t.limite ? esc(fechaCorta(t.limite).slice(0, 5)) : "—") + it("Deuda total", '<span' + (visK("deuda") ? ' data-n="' + t.deuda + '"' : "") + '>' + mk(t.deuda, "deuda") + '</span>') + '</div>';
+    if (c.rol === "ahorro") return it("Monto actual", mk(E.ahorro, "ahorro"), 1) + '<div class="rs">' + it("Ingresó este mes", mk(E.ingresos, "ahorro")) + it("Gastó este mes", mk(E.gastosSaldo, "ahorro")) + '</div>';
+    return '<div class="dn">Los montos de ' + (esCred(c) ? "esta tarjeta" : "esta cuenta") + ' se activan con la actualización de cuentas.</div>';
+  }
+  function cwPeek(c, E) {
+    if (c.rol === "credito" && E.tarjeta) return mk(E.tarjeta.pendiente, "deuda");
+    if (c.rol === "ahorro") return mk(E.ahorro, "ahorro");
+    return c.ult4 ? "•••• " + esc(c.ult4) : "";
+  }
+  function cwHtml(c, i, n, E) {
+    var tm = TEMAS[c.tema] || TEMAS.grafito, cc = c.col && c.col.length === 2, ds = window.MGT && (c.dis === "foto" ? { bg: "#2A3140", tx: "#FFFFFF", cls: "dis-foto" } : MGT.estilo(c.dis)), t = E.tarjeta, u = String(c.ult4 || "").replace(/\D/g, "").slice(0, 4), num = "••••  ••••  ••••  " + (u || "••••"), bj = "";
+    if (c.rol === "credito" && t) bj = '<div><small>A pagar' + (t.limite ? " antes del " + esc(fechaCorta(t.limite).slice(0, 5)) : "") + '</small><b>' + mk(t.pendiente, "deuda") + '</b></div><div class="rt"><small>Deuda total</small><b class="big"' + (visK("deuda") ? ' data-n="' + t.deuda + '"' : "") + '>' + mk(t.deuda, "deuda") + '</b></div>';
+    else if (c.rol === "ahorro") bj = '<div><small>Saldo disponible</small><b>' + mk(E.ahorro, "ahorro") + '</b></div>' + (E.reserva > 0 ? '<div class="rt"><small>Reservado para fijos</small><b>' + mk(E.reserva, "ahorro") + '</b></div>' : "");
+    else bj = "";
+    var ojo = c.rol === "credito" ? ojoK("deuda", true) : c.rol === "ahorro" ? ojoK("ahorro", true) : "";
+    return '<div class="cw' + (i === n - 1 ? " fr" : "") + (ds ? " dis " + ds.cls : " cl") + '" data-id="' + esc(c.id) + '"' + (c.rol === "credito" ? ' data-md="deuda"' : "") + ' data-a="cardFrente" data-v="' + esc(c.id) + '" style="--cbg:' + (ds ? ds.bg : cc ? 'linear-gradient(135deg,' + c.col[0] + ',' + c.col[1] + ')' : tm.bg) + ';--ctx:' + (ds ? ds.tx : cc ? (c.tx || '#fff') : tm.tx) + ';--i:' + i + ';transform:translateY(' + (i * PK) + 'px);z-index:' + (i + 1) + '">' + (ds ? MGT.art(c.dis, c.img) : "") + '<div class="cwi">' +
+      '<div class="inf">' + cwInfo(c, E) + '</div><span class="ojo">' + ojo + '</span><div class="r1"><span class="nm">' + esc(c.nombre || tipoTxt(c)) + '</span><span class="pk">' + cwPeek(c, E) + '</span></div>' +
+      '<div class="r2"><div class="chipc"></div><svg viewBox="0 0 24 24" class="ctl"><path d="M5 12a8 8 0 0116 0M8 12a5 5 0 0110 0M11 12a2 2 0 014 0"/></svg>' + ojo + '</div>' +
+      '<div class="num">' + num + '</div><div class="r3">' + bj + '</div><div class="r4"><span>' + esc(tipoTxt(c)) + '</span>' + logoRed(c.red) + '</div></div></div>';
+  }
+  /* Estilo Wallet: la tarjeta con diseño va limpia (solo arte + últimos 4) y sus saldos van debajo */
+  function cwDetalle(o, E) {
+    var f = o[o.length - 1], h = "";
+    o.forEach(function (c) {
+      var t = E.tarjeta, bj = "", cred = c.rol === "credito" || (c.rol === "extra" && c.tipo === "credito"), ojo = cred ? ojoK("deuda") : ojoK("ahorro");
+      if (c.rol === "credito" && t) bj = '<div><small>A pagar este mes</small><b>' + mk(t.pendiente, "deuda") + '</b></div><div><small>Pagar antes del</small><b>' + (t.limite ? esc(fechaCorta(t.limite).slice(0, 5)) : "—") + '</b></div><div><small>Deuda total</small><b class="big"' + (visK("deuda") ? ' data-n="' + t.deuda + '"' : "") + '>' + mk(t.deuda, "deuda") + '</b></div>';
+      else if (c.rol === "ahorro") bj = '<div><small>Monto actual</small><b>' + mk(E.ahorro, "ahorro") + '</b></div><div><small>Ingresó este mes</small><b>' + mk(E.ingresos, "ahorro") + '</b></div><div><small>Gastó este mes</small><b>' + mk(E.gastosSaldo, "ahorro") + '</b></div>' + (E.reserva > 0 ? '<div><small>Reservado para fijos</small><b>' + mk(E.reserva, "ahorro") + '</b></div>' : "");
+      else bj = '<div class="dn">Los montos de esta ' + (cred ? "tarjeta" : "cuenta") + ' se activan con la actualización de cuentas.</div>';
+      h += '<div class="dp' + (c.id === f.id ? " on" : "") + '" data-id="' + esc(c.id) + '"' + (c.rol === "credito" ? ' data-md="deuda"' : "") + '>' + bj + ojo + '</div>';
+    });
+    return '<div class="cwd" id="cwd">' + h + '</div>';
+  }
+  /* ---- elegir con qué tarjeta se paga ---- */
+  function cwFondo(c) { var ds = window.MGT && (c.dis === "foto" ? { bg: "#2A3140" } : MGT.estilo(c.dis)), tm = TEMAS[c.tema] || TEMAS.grafito; return ds ? ds.bg : (c.col && c.col.length === 2) ? "linear-gradient(135deg," + c.col[0] + "," + c.col[1] + ")" : tm.bg; }
+  function cardMini(c) { return '<i class="mc" style="background:' + cwFondo(c) + '">' + (c.red === "visa" ? "<b>VISA</b>" : c.red === "mc" ? "<b class=\"m\"></b>" : "") + '</i>'; }
+  function cuentaSel() {
+    var t = tarjetas(), cr = S.F.metodo === "Tarjeta de Crédito", f = t.filter(function (c) { return c.id === S.F.cta; })[0];
+    if (f && esCred(f) === cr) return f;
+    return t.filter(function (c) { return esCred(c) === cr; })[0] || t[0];
+  }
+  function hojaCuenta() {
+    var sel = cuentaSel();
+    abrirHoja('<div class="grab"></div><h3>Pagar con</h3><div class="ctl2">' + tarjetas().map(function (c) {
+      return '<button class="cto' + (sel && sel.id === c.id ? " on" : "") + '" data-a="ctaPick" data-v="' + esc(c.id) + '">' + cardMini(c) + '<span><b>' + esc(c.nombre || tipoTxt(c)) + '</b><small>' + tipoTxt(c) + (c.ult4 ? " · ••••" + esc(c.ult4) : "") + '</small></span>' + (sel && sel.id === c.id ? '<em>✓</em>' : "") + '</button>';
+    }).join("") + '</div>');
+  }
+  /* colores dominantes de una foto → degradado suave para la tarjeta */
+  function paleta(im) {
+    var cv = document.createElement("canvas"), n = 48; cv.width = n; cv.height = n; var cx = cv.getContext("2d"); cx.drawImage(im, 0, 0, n, n);
+    var d; try { d = cx.getImageData(0, 0, n, n).data; } catch (e) { return null; }
+    var bins = {}, i, r, g, b, mx, mn, sat, l, hb, k;
+    for (i = 0; i < d.length; i += 4) {
+      r = d[i]; g = d[i + 1]; b = d[i + 2]; mx = Math.max(r, g, b); mn = Math.min(r, g, b); l = (mx + mn) / 510; sat = mx === 0 ? 0 : (mx - mn) / mx;
+      if (l > .94 || l < .05) continue;
+      hb = sat < .16 ? "g" + Math.round(l * 4) : "h" + Math.round(((mx === r ? ((g - b) / (mx - mn || 1)) % 6 : mx === g ? (b - r) / (mx - mn || 1) + 2 : (r - g) / (mx - mn || 1) + 4) * 60 + 360) % 360 / 24);
+      k = bins[hb] || (bins[hb] = { n: 0, w: 0, r: 0, g: 0, b: 0, c: sat < .16 });
+      k.n++; k.w += 1 + (k.c ? 0 : sat * 3); k.r += r; k.g += g; k.b += b;
+    }
+    var best = null; for (var q in bins) if (!best || bins[q].w > best.w) best = bins[q];
+    if (!best) return null;
+    var R = best.r / best.n, G = best.g / best.n, B = best.b / best.n;
+    function hx(a, f) { return "#" + [a[0], a[1], a[2]].map(function (v) { return ("0" + Math.max(0, Math.min(255, Math.round(v * f))).toString(16)).slice(-2); }).join(""); }
+    var lum = (0.299 * R + 0.587 * G + 0.114 * B) / 255;
+    return { col: [hx([R, G, B], 1.08), hx([R, G, B], .66)], tx: lum > .62 ? "#2B1D04" : "#FFFFFF" };
+  }
+  function altoFrente(o) { var f = o[o.length - 1], s = f && window.MGT && MGT.estilo(f.dis); return s && s.v ? CHV : CH; }
+  function pilaTarjetas(E) {
+    var o = ordenTarjetas(), n = o.length;
+    return '<div class="stk' + (S.anim ? " ent" : "") + '" id="stk" style="height:' + ((n - 1) * PK + altoFrente(o)) + 'px">' + o.map(function (c, i) { return cwHtml(c, i, n, E); }).join("") + '</div>' +
+      '<div class="cwb"><span class="hint">' + (n > 1 ? "Toca una tarjeta para traerla al frente" : "") + '</span><div class="filt"><button class="chip" data-a="cardEditar">Editar tarjeta</button>' + (n < 5 ? '<button class="chip" data-a="cardNueva">+ Agregar tarjeta</button>' : "") + '</div></div>';
+  }
+  function hojaTarjetaVisual(id) {
+    var c = id ? tarjetas().filter(function (x) { return x.id === id; })[0] : null;
+    S.tj = c ? JSON.parse(JSON.stringify(c)) : { id: null, rol: "extra", nombre: "", ult4: "", red: "visa", tema: "grafito", tipo: "ahorro" }; S.tjDel = false;
+    var T = S.tj, extra = T.rol === "extra";
+    abrirHoja('<div class="grab"></div><h3>' + (c ? "Editar tarjeta" : "Agregar tarjeta") + '</h3>' +
+      '<div><label class="l">Banco / nombre (sale arriba a la izquierda)</label><input class="field" id="tj-n" maxlength="26" autocomplete="off" placeholder="Ej.: Scotiabank" value="' + esc(T.nombre) + '"></div>' +
+      '<div><label class="l">Últimos 4 dígitos</label><input class="field" id="tj-u" inputmode="numeric" maxlength="4" pattern="[0-9]*" autocomplete="off" placeholder="0000" value="' + esc(T.ult4) + '"></div>' +
+      '<div><label class="l">Red</label><div class="seg" id="tj-red">' + [["visa", "Visa"], ["mc", "Mastercard"], ["", "Ninguna"]].map(function (o) { return '<button class="' + (T.red === o[0] ? "on" : "") + '" data-a="tjRed" data-v="' + o[0] + '">' + o[1] + '</button>'; }).join("") + '</div></div>' +
+      (extra ? '<div><label class="l">Tipo</label><div class="seg" id="tj-tipo">' + [["debito", "Débito (mis ahorros)"], ["credito", "Crédito"]].map(function (o) { return '<button class="' + ((T.tipo === o[0] || (o[0] === "debito" && T.tipo === "ahorro")) ? "on" : "") + '" data-a="tjTipo" data-v="' + o[0] + '">' + o[1] + '</button>'; }).join("") + '</div></div>' : "") +
+      '<div><label class="l">Diseño de la tarjeta</label><div class="dsg" id="tj-dis">' + [["", "Color liso", "linear-gradient(135deg,#3A4150,#0E121B)"]].concat(window.MGT ? MGT.lista().map(function (x) { return [x.id, x.n, x.bg]; }) : []).concat([["pal", "Colores de una foto", "linear-gradient(135deg,#E5484D,#F28A2E,#1E7BEF)"], ["foto", "Mi imagen", "linear-gradient(135deg,#5B6B86,#2A3140)"]]).map(function (o) { return '<button class="' + ((T.dis || "") === o[0] ? "on" : "") + '" data-a="tjDis" data-v="' + o[0] + '"><i style="background:' + o[2] + '"></i><span>' + o[1] + '</span></button>'; }).join("") + '</div>' +
+      '<input type="file" id="tj-file" accept="image/*" hidden><p class="hint" id="tj-fh" style="margin-top:6px' + (T.dis === "foto" || T.dis === "pal" ? "" : ";display:none") + '">Sube una foto de la tarjeta: «Colores de una foto» toma sus colores; «Mi imagen» la usa tal cual (recórtala antes). Se guarda solo en este teléfono.</p></div>' +
+      '<div id="tj-colores"' + (T.dis ? " hidden" : "") + '><label class="l">Color</label><div class="tsw" id="tj-tema">' + Object.keys(TEMAS).map(function (k) { return '<button class="' + (T.tema === k ? "on" : "") + '" data-a="tjTema" data-v="' + k + '" aria-label="' + TEMAS[k].n + '"><i style="background:' + TEMAS[k].bg + '"></i><span>' + TEMAS[k].n + '</span></button>'; }).join("") + '</div></div>' +
+      '<button class="btn" data-a="tjGuardar">Guardar</button>' + (c && extra ? '<button class="btn sec2" id="tj-del" data-a="tjBorrar">Quitar esta tarjeta</button>' : "") + '<button class="btn sec2" data-a="cerrar">Cancelar</button>');
+  }
+  function tjLeer() { var T = S.tj; if (!T) return; var n = $("#tj-n"), u = $("#tj-u"); if (n) T.nombre = n.value.trim(); if (u) T.ult4 = u.value.replace(/\D/g, "").slice(0, 4); }
+  function anillo(pc, cls) {
+    var off = Math.round(176 * (1 - Math.max(0, Math.min(100, pc)) / 100));
+    return '<div class="ring ' + (cls || "") + '"><svg viewBox="0 0 62 62"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#004481"/><stop offset="1" stop-color="#2DCCCD"/></linearGradient></defs><circle class="bg" cx="31" cy="31" r="28"/><circle class="fg" cx="31" cy="31" r="28" style="--off:' + off + '"/></svg><em>' + Math.round(pc) + '%</em></div>';
   }
   function ultimosMov() {
     if (!S.UM) { cargarUltimos(); return ""; }
@@ -261,15 +400,11 @@
     var E = S.estado;
     if (!E) return skel(3);
     var h = bannerCola() + (S.offline ? '<div class="hint" style="text-align:center">Sin conexión · mostrando tus últimos datos guardados</div>' : "");
-    h += '<div class="cc hero"><div class="rowh"><span class="lbl">Ahorro disponible</span>' + ojoK("ahorro", true) + '</div><div class="big"' + (visK("ahorro") ? ' data-n="' + E.ahorro + '"' : "") + '>' + bigK(E.ahorro, "ahorro") + '</div>' +
-      (E.reserva > 0 ? '<div class="kv" style="margin-top:10px"><span>Reservado para fijos</span><b>' + mk(E.reserva, "ahorro") + '</b></div>' : "") + '</div>';
     h += accionesRapidas();
     var t = E.tarjeta, pc = E.ingresos > 0 ? Math.min(100, Math.round(E.gastos / E.ingresos * 100)) : 0;
-    h += '<div class="pair">';
-    if (t) h += '<div class="card mc" data-md="deuda"><div class="rowh"><span class="lbl">Tarjeta de crédito</span>' + ojoK("deuda", true) + '</div><div class="med"' + (visK("deuda") ? ' data-n="' + t.deuda + '"' : "") + '>' + bigK(t.deuda, "deuda") + '</div>' +
-      '<div class="hint">' + (t.diasLimite === null ? "Sin fecha límite" : "Vence en <b>" + t.diasLimite + " días</b>") + '</div><div class="hint">A pagar ' + mk(t.pendiente, "deuda") + (t.limite ? " antes del " + esc(fechaCorta(t.limite).slice(0, 5)) : "") + '</div></div>';
-    h += '<div class="card mc"><span class="lbl">Gastado este mes</span><div class="med">' + money(E.gastos) + '</div><div class="bar' + (E.gastos > E.ingresos ? ' b' : '') + '"><i ' + wi(pc) + '></i></div>' +
-      '<div class="hint">Saldo ' + money(E.gastosSaldo) + ' · Tarjeta ' + money(E.gastosTarjeta) + '</div></div></div>';
+    if (t) h += pilaTarjetas(E);
+    h += '<div class="card gmes"><div class="gm">' + anillo(pc, E.gastos > E.ingresos ? "b" : pc >= 80 ? "w" : "") + '<div><span class="lbl">Gastado este mes</span><div class="med">' + money(E.gastos) + '</div>' +
+      '<div class="hint">Saldo ' + money(E.gastosSaldo) + ' · Tarjeta ' + money(E.gastosTarjeta) + '</div></div></div></div>';
     if (E.fijosPendientes > 0) h += '<button class="alert" data-a="ir" data-v="fijos"><span style="flex:1;text-align:left">Fijos pendientes este mes: <b>' + money(E.fijosPendientesMonto) + '</b> (' + E.fijosPendientes + ')</span><span class="chev">›</span></button>';
     h += ultimosMov();
     h += '<div class="grp">' + metaFila(E) + '</div>' + viajeCard() + ritmoCard();
@@ -287,7 +422,7 @@
   function textoEstado(pct) { return pct === null ? "Sin tope" : pct > 100 ? "🔴 Excedido" : pct >= 80 ? "🟠 Al límite" : "🟢 En control"; }
   function filaPres(p, editable) {
     var pct = p.tope ? Math.min(100, p.pct || 0) : 0, c = claseEstado(p.pct);
-    var inner = '<div style="display:flex;justify-content:space-between;gap:8px;font-size:14px"><b style="font-weight:600">' + p.emoji + ' ' + esc(p.categoria) + '</b><span style="color:var(--mut);font-variant-numeric:tabular-nums">' +
+    var inner = '<div style="display:flex;justify-content:space-between;gap:8px;font-size:calc(12px*var(--fs,1))"><b style="font-weight:600">' + p.emoji + ' ' + esc(p.categoria) + '</b><span style="color:var(--mut);font-variant-numeric:tabular-nums">' +
       money(p.gastado) + (p.tope ? ' / ' + money(p.tope) + (p.referencia ? ' ref.' : '') : "") + '</span></div>' +
       (p.tope ? '<div class="bar ' + c + '"><i ' + wi(pct) + '></i></div><div class="hint" style="margin-top:4px">' + textoEstado(p.pct) + (p.referencia ? " (promedio de meses anteriores)" : "") + '</div>' : '<div class="hint" style="margin-top:2px">Sin tope · toca para fijar uno</div>');
     return editable ? '<button class="it" style="display:block" data-a="topeEditar" data-v="' + esc(p.categoria) + '">' + inner + '</button>' : '<div style="padding:7px 0">' + inner + '</div>';
@@ -304,7 +439,8 @@
     if (F.modo === "gasto") {
       h += '<div class="grp"><button class="row" data-a="elegirLugar"><span class="gi">📍</span><span class="gk">Lugar</span><span class="gv">' + (F.lugar ? esc(F.lugar) : '<i>Elegir</i>') + '</span><span class="chev">›</span></button>' +
         '<button class="row" data-a="elegirCat"><span class="gi">🏷️</span><span class="gk">Categoría</span><span class="gv" id="f-cat">' + catTxt() + '<em>' + (F.catAuto && F.cat ? "Sugerida · Cambiar" : "Cambiar") + '</em></span><span class="chev">›</span></button>' +
-        '<div class="row"><span class="gi">💳</span><span class="gk">Pagado con</span><div class="mseg"><button class="' + (F.metodo === "Saldo Disponible" ? "on" : "") + '" data-a="metodo" data-v="Saldo Disponible">Saldo</button><button class="' + (F.metodo === "Tarjeta de Crédito" ? "on" : "") + '" data-a="metodo" data-v="Tarjeta de Crédito">Tarjeta</button></div></div>' +
+        '<div class="row"><span class="gi">💳</span><span class="gk">Pagado con</span>' + (function () { var c = cuentaSel(); return c ? '<button class="ctab" data-a="ctaMenu">' + cardMini(c) + '<span>' + esc(c.nombre || tipoTxt(c)) + '</span><i>▾</i></button>' : ""; })() + '</div>'
+ +
         '<label class="row"><span class="gi">📝</span><input class="gin" id="f-det" autocomplete="off" placeholder="Detalle (opcional)" aria-label="Detalle" value="' + esc(F.detalle) + '"></label></div>';
       if (viajeActivo()) h += '<button class="cb' + (F.viaje !== false ? " on" : "") + '" data-a="viajeSw"><span class="box">' + (F.viaje !== false ? "✓" : "") + '</span><span style="flex:1">✈️ Es del viaje: ' + esc(viajeActivo().n) + '</span></button>';
       h += '<div id="puedo-w">' + puedoHtml() + '</div>';
@@ -365,6 +501,7 @@
     if (F.modo === "gasto") {
       if (!F.lugar.trim()) { toast("Escribe o elige el lugar", "err"); return; }
       body = { tipo: "gasto", tienda: F.lugar.trim(), categoria: F.cat, metodoPago: F.metodo, monto: monto, descripcion: F.detalle.trim() };
+      var cs = cuentaSel(); if (cs) { body.cuenta = cs.nombre || tipoTxt(cs); body.cuentaId = cs.id; }
       var vj = viajeActivo(), enViaje = !!(vj && F.viaje !== false);
       if (enViaje) body.descripcion = (body.descripcion + " ✈[" + vj.n + "]").trim();          // marca el gasto como del viaje
       if (!S.raroOk) { var rr = esRaro(body, enViaje); if (rr) { hojaRaro(rr); return; } }      // gasto muy por encima de lo habitual: pide confirmar
@@ -392,7 +529,8 @@
       if (j.status === "error") throw new Error(j.mensaje);
       if (desdeForm) { var modo = S.F.modo; S.F = nuevoForm(); S.F.modo = modo; }
       S.G.data = null; S.UM = null; S.UMc = false; S.T.cargado = false; S.retoTs = 0;
-      toast(j.mensaje || "✅ Guardado", "ok", 4800); celebrar(); cargarEstado(true); render(); enviarCola(false); reaccionTarjeta(body);
+      if (desdeForm) { confirmarGuardado(body, j); if (window.MGM) MGM.reaccionar("gasto"); } else { toast(j.mensaje || "✅ Guardado", "ok", 4800); celebrar(); }
+      cargarEstado(true); render(); enviarCola(false); reaccionTarjeta(body);
     }).catch(function (e) {
       if (desdeForm) S.F.guardando = false;
       if (esRed(e)) {
@@ -403,6 +541,21 @@
       render(); fail(e);
     });
   }
+  /* resumen de lo guardado (para ver al instante si el medio de pago o el monto quedaron bien) */
+  function confirmarGuardado(body, j) {
+    var g = body.tipo === "gasto", tc = body.metodoPago === "Tarjeta de Crédito", d = new Date(), fila = j && j.fila;
+    var cat = g ? ((j && j.categoria) || body.categoria || "") : "", ic = window.MGE ? MGE.svg(g ? (tc ? "card" : "cash") : "down") : "";
+    var h = '<div class="okc-b"><div class="okc-ck"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h3>' + (g ? "Gasto guardado" : "Ingreso guardado") + '</h3>' +
+      '<div class="okc-m">' + (g ? "− " : "+ ") + moneyRaw(body.monto) + '</div>' +
+      (g ? '<div class="okc-pay ' + (tc ? "tc" : "sd") + '">' + ic + '<span>Pagado con<b>' + (tc ? "Tarjeta de crédito" : "Saldo disponible") + '</b></span></div>' : "") +
+      '<div class="okc-l"><div><span>' + (g ? "Lugar" : "Detalle") + '</span><b>' + esc(g ? body.tienda : body.descripcion) + '</b></div>' + (g ? '<div><span>Categoría</span><b>' + esc(cat) + '</b></div>' : "") +
+      '<div><span>Fecha</span><b>' + esc(fechaCorta(body.fecha)) + ' · ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + '</b></div></div>' +
+      '<div class="okc-bt">' + (g && fila ? '<button class="btn sec2" data-a="okCorregir" data-v="' + fila + '">Corregir</button>' : "") + '<button class="btn" data-a="okCerrar">Listo</button></div></div>';
+    var o = $("#okc"); if (!o) { o = document.createElement("div"); o.id = "okc"; document.body.appendChild(o); }
+    o.innerHTML = h; o.className = "on"; o.setAttribute("aria-hidden", "false"); clearTimeout(S.tok); S.tok = setTimeout(cerrarOk, 9000);
+    if (navigator.vibrate) { try { navigator.vibrate(18); } catch (e) {} }
+  }
+  function cerrarOk() { var o = $("#okc"); if (o) { o.className = ""; o.setAttribute("aria-hidden", "true"); } clearTimeout(S.tok); }
   /* ---- registros pendientes (sin conexión) ---- */
   var COLA_K = "mg_cola", enviando = false;
   function reaccionTarjeta(b) {       // Fergard se roba el número de la deuda al usar la tarjeta (y lo devuelve ya actualizado)
@@ -500,7 +653,7 @@
   }
   function cargarGastos() {
     var G = S.G; G.cargando = true;
-    app("gastos", { mes: G.mes, q: G.q, categoria: G.cat, metodo: G.metodo }).then(function (j) { if (G.animar) { S.anim = true; G.animar = false; } G.data = j; G.cargando = false; if (S.tab === "gastos") render(); })
+    app("gastos", { mes: G.mes, q: G.q, categoria: G.cat, metodo: G.metodo }).then(function (j) { if (G.animar) { S.anim = true; G.animar = false; } G.data = j; G.cargando = false; if (S.tab === "gastos") { render(); if (S.pendEdit) { var pf = S.pendEdit; S.pendEdit = null; if ((j.gastos || []).some(function (x) { return x.fila === pf; })) hojaEditarGasto(pf); } } })
       .catch(function (e) { G.cargando = false; fail(e); });
   }
   function hojaGasto(fila) {
@@ -630,7 +783,7 @@
       '<div class="kv"><span>Diferencia</span><b style="color:' + (d > 0 ? "var(--bad)" : "var(--ok)") + '">' + (d > 0 ? "▲ " : d < 0 ? "▼ " : "") + money(Math.abs(d)) + (dp === null ? "" : " (" + (d > 0 ? "+" : d < 0 ? "−" : "") + Math.abs(dp) + " %)") + '</b></div>';
     var barras = filas.map(function (c) {
       var dd = c.monto - c.mesAnterior;
-      return '<div style="padding:9px 0;border-top:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:8px;font-size:14px"><b style="font-weight:600">' + c.emoji + ' ' + esc(c.categoria) + '</b>' +
+      return '<div style="padding:9px 0;border-top:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:8px;font-size:calc(12px*var(--fs,1))"><b style="font-weight:600">' + c.emoji + ' ' + esc(c.categoria) + '</b>' +
         '<span style="font-variant-numeric:tabular-nums;font-weight:600;color:' + (dd > 0.5 ? "var(--bad)" : dd < -0.5 ? "var(--ok)" : "var(--mut)") + '">' + (dd > 0.5 ? "▲ " : dd < -0.5 ? "▼ " : "= ") + money(Math.abs(dd)) + '</span></div>' +
         '<div class="bar g"><i ' + wi(c.monto / mx * 100) + '></i></div><div class="bar" style="margin-top:4px;height:6px"><i style="background:var(--field);width:' + Math.round(c.mesAnterior / mx * 100) + '%"></i></div>' +
         '<div class="hint" style="margin-top:4px;display:flex;justify-content:space-between;gap:8px"><span>Este mes ' + money(c.monto) + '</span><span>' + esc(ant) + ' ' + money(c.mesAnterior) + '</span></div></div>';
@@ -649,7 +802,7 @@
     h += reportesHtml();
     var mx = Math.max.apply(null, D.meses.map(function (m) { return Math.max(m.ingresos, m.gastos); }).concat([1]));
     h += '<div class="sec"><span>El año · ingresos y gastos</span></div><div class="card"><div class="mini" style="height:130px;gap:6px">' + D.meses.map(function (m) {
-      return '<div style="font-size:10px"><span style="display:flex;gap:2px;align-items:flex-end;justify-content:center;height:100px"><i style="width:9px;margin:0;height:' + Math.max(2, Math.round(m.ingresos / mx * 98)) + 'px;background:var(--steel2)"></i><i style="width:9px;margin:0;height:' + Math.max(2, Math.round(m.gastos / mx * 98)) + 'px;background:var(--navy)"></i></span>' + m.mes.slice(0, 1) + '</div>';
+      return '<div style="font-size:calc(10px*var(--fs,1))"><span style="display:flex;gap:2px;align-items:flex-end;justify-content:center;height:100px"><i style="width:9px;margin:0;height:' + Math.max(2, Math.round(m.ingresos / mx * 98)) + 'px;background:var(--steel2)"></i><i style="width:9px;margin:0;height:' + Math.max(2, Math.round(m.gastos / mx * 98)) + 'px;background:var(--navy)"></i></span>' + m.mes.slice(0, 1) + '</div>';
     }).join("") + '</div><p class="hint" style="margin-top:6px"><span style="color:var(--steel2)">■</span> Ingresos &nbsp; <span style="color:var(--navy)">■</span> Gastos</p></div>';
     if (D.top5.length) h += '<div class="sec"><span>Los 5 gastos más grandes</span></div><div class="card" style="padding:4px 15px">' + D.top5.map(function (x, i) { return '<div class="it"><span class="ico">' + (i + 1) + '</span><span class="t"><b>' + esc(x.lugar) + '</b><small>' + esc(x.categoria) + ' · ' + fechaCorta(x.fecha) + '</small></span><span class="m">' + money(x.monto) + '</span></div>'; }).join("") + '</div>';
     h += '<div class="sec"><span>Regla 50 / 30 / 20</span></div><div class="card"><div class="kv"><span>Necesidades (meta 50%)</span><b>' + D.necesidades + '%</b></div><div class="kv"><span>Gustos (meta 30%)</span><b>' + D.gustos + '%</b></div><div class="kv"><span>Ahorro (meta 20%)</span><b>' + D.ahorro + '%</b></div></div>';
@@ -690,6 +843,7 @@
     h += '<div class="card"><div class="lbl">Apariencia</div><div class="seg" style="margin-top:8px">' +
       [["auto", "Automático"], ["claro", "Claro"], ["oscuro", "Oscuro"]].map(function (o) { return '<button class="' + (PREF.tema === o[0] ? "on" : "") + '" data-a="tema" data-v="' + o[0] + '">' + o[1] + '</button>'; }).join("") +
       '</div><p class="hint" style="margin-top:6px">«Automático» sigue el modo claro u oscuro de tu iPhone.</p></div>';
+    h += '<div class="card"><div class="lbl">Tamaño de letra</div><div class="fsr"><span style="font-size:12px">A</span><input type="range" id="fs-r" min="85" max="130" step="5" value="' + (PREF.fs || 100) + '" aria-label="Tamaño de letra"><span style="font-size:20px">A</span></div><div class="row2" style="margin-top:6px;align-items:center"><span class="hint" id="fs-t" style="flex:1">' + (PREF.fs || 100) + ' %' + ((PREF.fs || 100) === 100 ? " · tamaño normal" : "") + '</span><button class="linkbtn" data-a="fsReset">Restablecer</button></div><p class="hint" style="margin-top:6px">Se aplica a toda la app al instante, y todo se acomoda solo.</p></div>';
     var cc = colorActual(), pk = cc.a1 ? cc : COLORES[1];
     h += '<div class="card"><div class="lbl">Colores</div><p class="hint" style="margin-top:4px">Elige el color de acento de botones, barras y selecciones.</p><div class="csw">' +
       COLORES.map(function (x) { return '<button class="cs' + (cc.id === x.id ? " on" : "") + '" data-a="color" data-v="' + x.id + '" aria-label="' + esc(x.n) + '"><i style="background:' + (x.a1 ? x.a1 : "#14315C") + '"></i><span>' + esc(x.n) + '</span></button>'; }).join("") +
@@ -698,6 +852,7 @@
     h += '<div class="card"><div class="lbl">Mascota</div><div class="seg" style="margin-top:8px">' +
       [["activa", "Activa"], ["tranquila", "Tranquila"], ["apagada", "Apagada"]].map(function (o) { return '<button class="' + ((PREF.mascota || "activa") === o[0] ? "on" : "") + '" data-a="mascota" data-v="' + o[0] + '">' + o[1] + '</button>'; }).join("") +
       '</div><p class="hint" style="margin-top:6px">Fergard, tu dragón, pasea y hace travesuras mientras la app está abierta (salta entre tus tarjetas, juega con tu meta y reacciona cuando usas la tarjeta), sin tapar nada ni bloquear tus toques. «Tranquila»: solo duerme y escupe chispas en su sitio. En «Registrar» se esconde mientras escribes. Evoluciona con tus logros.</p></div>';
+    h += '<div class="card"><div class="lbl">Tarjetas</div><p class="hint" style="margin-top:4px">Se muestran en Inicio, apiladas como en Wallet. Se guardan solo en este teléfono.</p><div class="grp" style="margin-top:8px">' + tarjetas().map(function (c) { return filaG('<i class="mini-t" style="background:' + ((window.MGT && MGT.estilo(c.dis)) ? MGT.estilo(c.dis).bg : c.dis === "foto" ? "#2A3140" : (TEMAS[c.tema] || TEMAS.grafito).bg) + '"></i>', esc(c.nombre || tipoTxt(c)), tipoTxt(c) + (c.ult4 ? " · •••• " + esc(c.ult4) : ""), "", 'data-a="tjAbrir" data-v="' + esc(c.id) + '"'); }).join("") + '</div>' + (tarjetas().length < 5 ? '<button class="btn sec2" style="margin-top:10px" data-a="cardNueva">+ Agregar tarjeta</button>' : "") + '</div>';
     h += '<div class="card"><div class="lbl">Íconos</div><div class="seg" style="margin-top:8px">' +
       [["ms", "Iconos de línea"], ["sys", "Del teléfono"]].map(function (o) { return '<button class="' + ((PREF.emoji || "ms") === o[0] ? "on" : "") + '" data-a="emoji" data-v="' + o[0] + '">' + o[1] + '</button>'; }).join("") +
       '</div><p class="hint" style="margin-top:6px">Íconos de línea de un solo tono (aspecto sobrio). «Del teléfono» muestra los emoticones de Apple.</p></div>';
@@ -753,7 +908,7 @@
       '<div><label class="l" for="s-url">Enlace de tu script de Google</label><input class="field" id="s-url" autocomplete="off" autocapitalize="off" placeholder="https://script.google.com/macros/s/…/exec" value="' + esc(pre || (cfg && cfg.url) || "") + '"></div>' +
       '<div><label class="l" for="s-pin">PIN</label><input class="field" id="s-pin" type="password" autocomplete="off" placeholder="El que definiste en tu Excel"></div>' +
       '<button class="btn" data-a="conectar">Conectar</button><button class="btn sec2" style="background:transparent;color:#fff;border-color:#6B6B73" data-a="demo">Ver demostración</button>' +
-      '<p style="font-size:12px">Tu enlace y tu PIN se guardan solo en este teléfono. Nadie más los ve.</p></div>';
+      '<p style="font-size:calc(11px*var(--fs,1))">Tu enlace y tu PIN se guardan solo en este teléfono. Nadie más los ve.</p></div>';
   }
   function conectar() {
     var url = $("#s-url").value.trim(), pin = $("#s-pin").value.trim();
@@ -1420,7 +1575,7 @@
     var v = viajeActivo(); if (!v) return "";
     var V = S.VJ && S.VJ.n === v.n ? S.VJ : {}, total = V.total || 0, dias = viajeDias(v), pres = v.pres > 0 ? v.pres : 0, pc = pres ? Math.min(100, Math.round(total / pres * 100)) : null;
     return '<button class="card vj" data-a="ir" data-v="viaje"><div class="rowh"><span class="lbl">✈️ Viaje: ' + esc(v.n) + '</span><span class="hint">día ' + dias + '</span></div><div class="med">' + money(total) +
-      (pres ? ' <span style="font-size:14px;color:var(--mut);font-weight:600">de ' + money(pres) + '</span>' : "") + '</div>' + (pc !== null ? '<div class="bar' + (total > pres ? " b" : "") + '"><i ' + wi(pc) + '></i></div>' : "") +
+      (pres ? ' <span style="font-size:calc(12px*var(--fs,1));color:var(--mut);font-weight:600">de ' + money(pres) + '</span>' : "") + '</div>' + (pc !== null ? '<div class="bar' + (total > pres ? " b" : "") + '"><i ' + wi(pc) + '></i></div>' : "") +
       '<div class="hint" style="margin-top:6px">' + money(total / dias) + ' por día · toca para ver el detalle</div></button>';
   }
   function vistaViaje() {
@@ -1453,15 +1608,10 @@
     var s = $("#splash");
     if (nuevo || !s) { if (s && s.parentNode) s.parentNode.removeChild(s); if (!SPLASH_HTML) return; document.body.insertAdjacentHTML("beforeend", SPLASH_HTML); s = $("#splash"); }
     if (!s) return;
-    var spv = s.querySelector("svg.sp");
-    if (spv && window.MGM && MGM.ok() && !spv.querySelector(".sp-dr")) {          // el dragón se sienta sobre la columna más alta
-      try { var dd = document.createElement("div"); dd.innerHTML = MGM.svg(); var ds = dd.firstChild; ds.setAttribute("class", "sp-dr md-svg"); ds.setAttribute("x", "118"); ds.setAttribute("y", "40"); ds.setAttribute("width", "84"); ds.setAttribute("height", "68"); spv.appendChild(ds); } catch (e) {}
-    }
-    var p = s.querySelector(".sp-sd"), E = S.estado; if (p) p.textContent = saludo() + (E && E.nombre ? ", " + E.nombre : "") + " " + saludoIco();
-    function salir() { clearTimeout(S.tsp); s.classList.add("out"); setTimeout(function () { if (s.parentNode) s.parentNode.removeChild(s); }, 650); }
+    var p = s.querySelector(".sp-sd"), E = S.estado; if (p) p.textContent = saludo() + (E && E.nombre ? ", " + E.nombre : "");
+    function salir() { clearTimeout(S.tsp); s.classList.add("out"); setTimeout(function () { if (s.parentNode) s.parentNode.removeChild(s); }, 450); }
     s.addEventListener("click", salir);                                         // un toque y pasa de largo
-    clearTimeout(S.tsp); S.tsp = setTimeout(salir, reducido() ? 250 : (ms || 6000));      // tope de seguridad
-    if (p && p.getAnimations && !reducido()) Promise.all(p.getAnimations().map(function (an) { return an.finished; })).then(function () { clearTimeout(S.tsp); S.tsp = setTimeout(salir, 800); }).catch(function () {});   // al terminar el saludo se queda un instante y pasa a la app
+    clearTimeout(S.tsp); S.tsp = setTimeout(salir, reducido() ? 200 : (ms || 1300));
   }
   function inicioNuevo() {
     S.tab = PREF.abrirRegistrar ? "registrar" : "inicio"; S.sub = null; S.vk = null; S.anim = true; cerrarHoja();
@@ -1483,6 +1633,8 @@
     },
     modo: function (v) { S.F.modo = v; render(); if (v === "fijos") cargarFijos(); else { var m1 = $("#f-monto"); if (m1) m1.focus(); } },
     metodo: function (v) { S.F.metodo = v; render(); },
+    ctaMenu: function () { hojaCuenta(); },
+    ctaPick: function (v) { var c = tarjetas().filter(function (x) { return x.id === v; })[0]; if (!c) return; S.F.cta = v; S.F.metodo = esCred(c) ? "Tarjeta de Crédito" : "Saldo Disponible"; cerrarHoja(); render(); },
     desc: function (v) { S.F.desc = v; render(); },
     extraDet: function (v) { S.F.extra = v; var e = $("#f-extra"); if (e) { e.value = v; e.focus(); } },
     elegirLugar: function () { hojaLugar(); },
@@ -1571,6 +1723,41 @@
     tema: function (v) { PREF.tema = v; guardarPref(); aplicarTema(); render(); },
     color: function (v) { PREF.color = v; guardarPref(); aplicarColor(); render(); },
     mascota: function (v) { PREF.mascota = v; guardarPref(); mascotaPantalla(); render(); },
+    okCerrar: function () { cerrarOk(); },
+    cardFrente: function (v) {
+      if (v === frenteId()) { var fc = tarjetas().filter(function (x) { return x.id === v; })[0]; if (fc) acciones.ver(fc.rol === "credito" || (fc.rol === "extra" && fc.tipo === "credito") ? "deuda" : "ahorro"); return; } S.frente = v; var st = $("#stk"); if (!st) { render(); return; }
+      var o = ordenTarjetas(), n = o.length; st.style.height = ((n - 1) * PK + altoFrente(o)) + "px";
+      o.forEach(function (c, i) { var el = st.querySelector('[data-id="' + c.id + '"]'); if (!el) return; el.style.zIndex = i === n - 1 ? 50 : i + 1; el.style.transform = "translateY(" + (i * PK) + "px)"; el.classList.toggle("fr", i === n - 1); });
+      Array.prototype.forEach.call(document.querySelectorAll('#cwd .dp'), function (d) { d.classList.toggle('on', d.getAttribute('data-id') === v); });
+      var el2 = st.querySelector('[data-id="' + v + '"] .cwi'); if (el2) { el2.classList.remove("lift"); void el2.offsetWidth; el2.classList.add("lift"); }
+      if (navigator.vibrate) { try { navigator.vibrate(12); } catch (e) {} }
+    },
+    cardEditar: function () { hojaTarjetaVisual(frenteId()); },
+    tjAbrir: function (v) { hojaTarjetaVisual(v); },
+    cardNueva: function () { hojaTarjetaVisual(null); },
+    tjRed: function (v) { tjLeer(); S.tj.red = v; Array.prototype.forEach.call(document.querySelectorAll("#tj-red button"), function (b) { b.classList.toggle("on", b.getAttribute("data-v") === v); }); },
+    tjTipo: function (v) { tjLeer(); S.tj.tipo = v; Array.prototype.forEach.call(document.querySelectorAll("#tj-tipo button"), function (b) { b.classList.toggle("on", b.getAttribute("data-v") === v); }); },
+    tjDis: function (v) {
+      tjLeer(); S.tj.dis = v; if (v !== "pal") S.tj.col = null; Array.prototype.forEach.call(document.querySelectorAll("#tj-dis button"), function (b) { b.classList.toggle("on", b.getAttribute("data-v") === v); });
+      var c = $("#tj-colores"); if (c) c.hidden = !!v; var h = $("#tj-fh"); if (h) h.style.display = v === "foto" || v === "pal" ? "" : "none";
+      if (v === "foto" || v === "pal") { var f = $("#tj-file"); if (f) f.click(); }
+    },
+    tjTema: function (v) { S.tj && (S.tj.col = null); tjLeer(); S.tj.tema = v; Array.prototype.forEach.call(document.querySelectorAll("#tj-tema button"), function (b) { b.classList.toggle("on", b.getAttribute("data-v") === v); }); },
+    tjGuardar: function () {
+      tjLeer(); var T = S.tj, t = tarjetas();
+      if (T.dis === "foto" && !T.img) T.dis = ""; if (T.dis === "pal") { if (!T.col) T.dis = ""; else T.dis = ""; } if (T.dis !== "pal" && T.dis) T.col = null;
+      if (!T.nombre) T.nombre = T.rol === "credito" ? "Tarjeta de crédito" : T.rol === "ahorro" ? "Cuenta de ahorro" : "Mi tarjeta";
+      if (T.id) { for (var i = 0; i < t.length; i++) if (t[i].id === T.id) t[i] = T; }
+      else { T.id = "x" + Date.now().toString(36); t.push(T); }
+      guardarPref(); S.frente = T.id; cerrarHoja(); S.anim = false; render(); toast("Tarjeta guardada", "ok");
+    },
+    tjBorrar: function () {
+      var b = $("#tj-del"); if (!S.tjDel) { S.tjDel = true; if (b) b.textContent = "Toca otra vez para quitarla"; return; }
+      PREF.cards = tarjetas().filter(function (x) { return x.id !== S.tj.id; }); guardarPref(); if (S.frente === S.tj.id) S.frente = null; cerrarHoja(); render(); toast("Tarjeta quitada");
+    },
+    fsReset: function () { PREF.fs = 100; guardarPref(); aplicarFs(); render(); },
+    okCorregir: function (v) { cerrarOk(); S.pendEdit = +v; S.G.data = null; acciones.tab("gastos"); },
+    t4Guardar: function () { var v = String(($("#t-4") || {}).value || "").replace(/\D/g, "").slice(0, 4); PREF.t4 = v; guardarPref(); toast(v ? "Guardado: tarjeta terminada en " + v : "Quité los dígitos", "ok"); render(); },
     emoji: function (v) { PREF.emoji = v; guardarPref(); if (window.MGE) MGE.set(v !== "sys"); render(); },
     enviarCola: function () { enviarCola(true); },
     colaDescartar: function (v) { store(COLA_K, cola().filter(function (x) { return x.id !== v; })); render(); },
@@ -1681,6 +1868,25 @@
     var el = e.target.closest("[data-a]"); if (!el) return;
     var a = acciones[el.getAttribute("data-a")]; if (a) { e.preventDefault(); a(el.getAttribute("data-v")); }
   });
+  document.addEventListener("input", function (e) {
+    if (e.target.id !== "fs-r") return;
+    PREF.fs = +e.target.value; guardarPref(); aplicarFs();
+    var t = $("#fs-t"); if (t) t.textContent = PREF.fs + " %" + (PREF.fs === 100 ? " · tamaño normal" : "");
+  });
+  document.addEventListener("change", function (e) {
+    if (e.target.id !== "tj-file" || !e.target.files || !e.target.files[0] || !S.tj) return;
+    var fr = new FileReader();
+    fr.onload = function () {
+      var im = new Image();
+      im.onload = function () {
+        if (S.tj.dis === "pal") { var pc = paleta(im); if (pc) { S.tj.col = pc.col; S.tj.tx = pc.tx; S.tj.img = null; toast("Colores listos. Toca Guardar.", "ok"); } else toast("No pude leer esa foto", "err"); return; }
+        var w = Math.min(760, im.width), h = Math.round(im.height * w / im.width), cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+        cv.getContext("2d").drawImage(im, 0, 0, w, h); S.tj.img = cv.toDataURL("image/jpeg", 0.82); S.tj.dis = "foto"; toast("Imagen lista. Toca Guardar.", "ok");
+      };
+      im.src = fr.result;
+    };
+    fr.readAsDataURL(e.target.files[0]);
+  });
   document.addEventListener("change", function (e) { if (e.target.id === "rt-cat" && S.RT) S.RT.cat = e.target.value; });
   document.addEventListener("input", function (e) {
     if (e.target.id === "rt-tope" && S.RT) { S.RT.tope = e.target.value; return; }
@@ -1724,9 +1930,12 @@
 
   /* ---------- arranque ---------- */
   if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) navigator.serviceWorker.register("sw.js").catch(function () {});
+  function marcarUlt() { try { localStorage.setItem("mg_ult", String(Date.now())); } catch (e) {} }
+  marcarUlt(); setInterval(function () { if (!document.hidden) marcarUlt(); }, 20000); window.addEventListener("pagehide", marcarUlt);
   var vis = Date.now(), oculta = 0;
   document.addEventListener("visibilitychange", function () {
     if (window.MGM) MGM.visibilidad(!document.hidden);
+    marcarUlt();
     if (document.hidden) { vozParar(); qrParar(); oculta = Date.now(); vis = Date.now(); S.ver.ahorro = false; S.ver.deuda = false; return; }
     if (PREF.lock && cfg && !cfg.demo && !S.locked && oculta && Date.now() - oculta >= PREF.lock.min * 60000) { S.locked = true; S.bioT = false; S.lockIn = ""; S.lockMsg = ""; render(); }
     // v1.13.2: minimizar y volver NO reinicia nada (se queda en la pantalla donde estabas). La bienvenida y el Inicio salen solo al abrir la app desde cero.

@@ -62,6 +62,8 @@
     "1f3af": "target", "1f6e1": "shield", "1f331": "sprout", "1f3c5": "medal", "1f3c6": "medal", "1f947": "medal", "1f525": "flame",
     "2708": "send", "1f4c8": "chart", "1f4ca": "chart", "1f3e0": "home", "1f4f1": "phone", "1f3b6": "music", "1f3b5": "music", "1f514": "bell"
   };
+  /* tono suave por familia de categoría (para el cuadro del ícono) */
+  var TONO = { food: "a", cart: "b", bag: "b", shirt: "b", car: "c", fuel: "c", bus: "c", bulb: "d", phone: "d", tv: "d", music: "d", pill: "e", care: "e", gift: "f", ticket: "f", users: "f", card: "g", cash: "g" };
   function clave(s) {
     var r = [], i = 0, c;
     while (i < s.length) { c = s.codePointAt(i); i += c > 0xFFFF ? 2 : 1; if (c !== 0xFE0F && c !== 0x200D) r.push(c.toString(16)); }
@@ -86,7 +88,7 @@
       if (!nombre && cont) nombre = "dot";
       var fin = m.index + m[0].length;
       if (m.index > ult) frag.appendChild(document.createTextNode(t.slice(ult, m.index)));
-      if (nombre) frag.appendChild(icono(nombre, m[0]));
+      if (nombre) { frag.appendChild(icono(nombre, m[0])); var cc = p.closest && p.closest(".ico,.gi"); if (cc && TONO[nombre]) cc.setAttribute("data-k", TONO[nombre]); }
       else if (t.charAt(fin) === " ") fin++;                               // emoji decorativo: se quita con su espacio
       ult = fin; hubo = true;
     }

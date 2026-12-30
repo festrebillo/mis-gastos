@@ -6,6 +6,7 @@ App para iPhone (y cualquier navegador) que registra y consulta tus gastos. Se c
 | Archivo | Para qué |
 |---|---|
 | `index.html`, `styles.css`, `app.js` | La app (sin librerías) |
+| `tarjetas.js`, `emoji.js` | Diseños de tarjeta (en pausa) e íconos de categoría |
 | `demo.js` | Modo demostración con datos de ejemplo (no toca tu Excel) |
 | `sw.js`, `manifest.webmanifest`, `icon-*.png` | Instalación en la pantalla de inicio y arranque rápido |
 
@@ -145,3 +146,7 @@ Al registrar un ingreso con «Ingreso Extra» (o sin descripción) la app te pid
 ## v1.15.2 · script v3.9.1
 - Logros: un día solo cuenta como «sin gastar» cuando ya terminó (hoy no suma); la racha vuelve a 0 si hoy gastaste. «10 días sin gastar» pasa a llamarse «10 días libres en el mes» (no seguidos) y se agrega «10 días seguidos sin gastar». Se reevalúan los logros de días sin gastar.
 - Cierre de año: las compras con tarjeta del ciclo en curso se conservan en Gasto para que el primer estado de enero sume bien.
+
+
+## Tarjetas (v1.22.1)
+Pila estilo Wallet en Inicio: cada tarjeta lleva banco/nombre arriba, últimos 4 dígitos y red (Visa/Mastercard) abajo; la de al frente muestra dentro su información (débito: monto, ingresó, gastó · crédito: a pagar, fecha, deuda total). Tocar la de al frente oculta/muestra los montos. «Editar tarjeta» / «+ Agregar tarjeta»: nombre, 4 dígitos, red, tipo (Débito = ahorros, Crédito), color o «Colores de una foto». En Registrar, «Pagado con» es un desplegable con miniaturas (por defecto la de débito). Los datos de las tarjetas viven solo en el teléfono. Pendiente: montos propios por tarjeta (script v4.0.0).

@@ -64,7 +64,7 @@
       var map = { adobada: "Restaurantes / Antojos", starbucks: "Restaurantes / Antojos", bembos: "Restaurantes / Antojos", metro: "Supermercado", wong: "Supermercado", uber: "Transporte", inkafarma: "Salud y Farmacia" };
       return ok({ habitual: map[(b.lugar || "").toLowerCase().split(" ")[0]] || "" });
     }
-    if (b.tipo === "gasto") return ok({ mensaje: "✅ Guardado: gasto S/ " + Number(b.monto).toFixed(2) + " (" + b.metodoPago + ") · " + emo(b.categoria) + " " + (b.categoria || "Imprevistos") + " (demostración, no se guardó nada)" });
+    if (b.tipo === "gasto") return ok({ fila: 40, categoria: b.categoria || "Imprevistos", mensaje: "✅ Guardado: gasto S/ " + Number(b.monto).toFixed(2) + " (" + b.metodoPago + ") · " + emo(b.categoria) + " " + (b.categoria || "Imprevistos") + " (demostración, no se guardó nada)" });
     if (b.tipo === "ingreso") return ok({ mensaje: "✅ Guardado: ingreso S/ " + Number(b.monto).toFixed(2) + " (demostración)" });
     if (b.tipo === "fijos") return ok({ mensaje: "✅ Guardados " + (b.items || []).length + " gasto(s) fijo(s) (demostración)" });
     switch (b.op) {
