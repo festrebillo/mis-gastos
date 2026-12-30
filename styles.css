@@ -1028,3 +1028,8 @@ input,select,textarea,.field{font-size:max(16px,calc(16px*var(--fs,1)))}
 /* con barra de estado translúcida la cabecera ya sube hasta arriba: la franja plana de color sobra */
 #cap{display:none}
 #capb{display:none}
+.rit .rtq{margin-top:14px;padding:14px;border-radius:16px;background:var(--ico)}.rit .rtq small{color:var(--mut);font-size:calc(12px*var(--fs,1))}.rit .big2{font-size:calc(30px*var(--fs,1));font-weight:700;letter-spacing:-.5px;color:var(--navy);margin:2px 0 4px;font-variant-numeric:tabular-nums}
+.rit .rtp .bar{position:relative;overflow:visible}.rit .rtp .bar u{position:absolute;top:-4px;bottom:-4px;width:2px;border-radius:2px;background:var(--ink);opacity:.55}
+.rit .rtbl{display:flex;justify-content:space-between;font-size:calc(11px*var(--fs,1));color:var(--mut);margin-top:6px}
+.rit .rtc{margin-top:8px}.rit .rtc .rtl{padding:9px 0;font-size:calc(13px*var(--fs,1))}.rit .rtc .rtl span{flex:1;color:var(--mut)}.rit .rtc .rtl:first-child{border-top:0}
+.rit .rtc .rtt2{font-weight:700}.rit .rtc .rtt2 span{color:var(--ink)}

@@ -2,7 +2,7 @@
    Sin librerías. Los datos viven en tu Excel; aquí solo se guardan el enlace del script, el PIN y la última vista. */
 (function () {
   "use strict";
-  var VERSION = "1.27.2";
+  var VERSION = "1.27.3";
 
   /* ---------- utilidades ---------- */
   var $ = function (s) { return document.querySelector(s); };
@@ -1064,13 +1064,15 @@
     var R = ritmo(); if (!R) return "";
     var E = S.estado, m = E.metaAhorro, buena = m ? R.proyNeto >= R.obj : R.proyNeto >= 0;
     var h = hoyE(), dm = new Date(h.getFullYear(), h.getMonth() + 1, 0).getDate(), dia = h.getDate(), pm = Math.round(dia / dm * 100);
-    var msg = m ? (buena ? "Cumplirías tu meta de " + money(R.obj) : "Quedarías " + money(R.obj - R.proyNeto) + " por debajo de tu meta de " + money(R.obj)) : (buena ? "Terminarías el mes con ahorro" : "Terminarías el mes gastando más de lo que ingresa");
-    return '<div class="card rit"><div class="rth"><span class="ico">📈</span><span class="rtt"><b>Tu ritmo del mes</b><small>Día ' + dia + ' de ' + dm + ' · ' + pm + '% del mes</small></span><span class="pill ' + (buena ? "" : "w") + '">' + (buena ? "Vas bien" : "Ojo") + '</span></div>' +
-      '<div class="rtw"><div class="rt1"><span class="rti">💵</span><small>' + (R.sobra < 0 ? "Ya te pasaste por" : "Puedes gastar hoy") + '</small><div class="med"' + (R.sobra < 0 ? ' style="color:var(--bad)"' : '') + '>' + money(R.sobra < 0 ? -R.sobra : R.hoyPuede) + '</div></div><div class="rt1"><span class="rti">📊</span><small>Gastas por día (Saldo)</small><div class="med">' + money(R.ritmoDia) + '</div></div></div>' +
-      '<div class="rtp"><div class="bar"><i ' + wi(pm) + '></i></div></div>' +
-      '<div class="rtl"><span class="ico">🎯</span><span>Gastarías con Saldo hasta fin de mes</span><b>' + money(R.proyGastos) + '</b></div>' +
-      '<div class="rtl"><span class="ico">🌱</span><span>Ahorro estimado al cierre</span><b style="color:' + (buena ? "var(--ok)" : "var(--bad)") + '">' + money(R.proyNeto) + '</b></div>' +
-      '<div class="hint rtn">' + msg + '. Calculado con ' + money(R.ingEsp) + (R.estimado ? ' de ingresos (promedio, aún no registras ingresos este mes)' : ' de ingresos del mes') + ' y ' + money(E.gastosSaldo || 0) + ' gastados con Saldo' + (R.obj ? ', menos tu meta de ahorro' : '') + '.</div></div>';
+    var gs = E.gastosSaldo || 0, fp = E.fijosPendientesMonto || 0, faltan = dm - dia, queda = Math.max(0, R.sobra), pasado = R.sobra < 0;
+    var base = R.ingEsp - R.obj, usado = base > 0 ? Math.min(100, Math.round((gs + fp) / base * 100)) : (gs > 0 ? 100 : 0);
+    var fila = function (sg, t, v, c) { return '<div class="rtl"><span>' + t + '</span><b' + (c ? ' style="color:' + c + '"' : '') + '>' + sg + ' ' + money(v) + '</b></div>'; };
+    return '<div class="card rit"><div class="rth"><span class="ico">📈</span><span class="rtt"><b>¿Cómo vas este mes?</b><small>Día ' + dia + ' de ' + dm + (faltan > 0 ? ' · faltan ' + faltan + (faltan === 1 ? ' día' : ' días') : ' · último día') + '</small></span><span class="pill ' + (buena && !pasado ? "" : "w") + '">' + (buena && !pasado ? "Vas bien" : "Ojo") + '</span></div>' +
+      '<div class="rtq"><small>' + (pasado ? "Ya gastaste de más por" : "Te quedan para gastar este mes") + '</small><div class="big2"' + (pasado ? ' style="color:var(--bad)"' : '') + '>' + money(pasado ? -R.sobra : queda) + '</div>' +
+      '<div class="hint">' + (pasado ? "Tus gastos ya superan lo que ingresó" + (R.obj ? " (y tu meta de ahorro)" : "") + "." : (faltan > 0 ? "Son unos " + money(queda / (faltan + 1)) + " por día hasta fin de mes." : "Es lo que te sobra por hoy.")) + '</div></div>' +
+      '<div class="rtp"><div class="bar' + (usado >= 100 ? " b" : "") + '"><i ' + wi(usado) + '></i><u style="left:' + pm + '%"></u></div><div class="rtbl"><span>Usaste el ' + usado + '% de tu dinero</span><span>El mes va ' + pm + '%</span></div></div>' +
+      '<div class="rtc">' + fila("+", "Ingresos del mes" + (R.estimado ? " (promedio)" : ""), R.ingEsp, "var(--ok)") + fila("−", "Gastado con tu Saldo", gs) + (fp > 0 ? fila("−", "Fijos que aún te faltan pagar", fp) : "") + (R.obj ? fila("−", "Tu meta de ahorro", R.obj) : "") + '<div class="rtl rtt2"><span>' + (pasado ? "Te pasaste por" : "Te queda") + '</span><b style="color:' + (pasado ? "var(--bad)" : "var(--ok)") + '">' + money(pasado ? -R.sobra : queda) + '</b></div></div>' +
+      '<div class="hint rtn">Si sigues gastando como hasta ahora (' + money(R.ritmoDia) + ' por día), ' + (buena ? 'terminarás el mes con unos <b>' + money(R.proyNeto) + '</b> ahorrados' + (m ? ' y cumplirías tu meta de ' + money(R.obj) : '') : (m && R.proyNeto >= 0 ? 'ahorrarías ' + money(R.proyNeto) + ', pero quedarías ' + money(R.obj - R.proyNeto) + ' por debajo de tu meta de ' + money(R.obj) : 'gastarías más de lo que ingresa y cerrarías el mes en <b>' + money(R.proyNeto) + '</b>')) + '.</div></div>';
   }
   function puedoHtml() {
     var F = S.F, E = S.estado, monto = parseFloat(String(F.monto).replace(",", "."));

@@ -163,3 +163,4 @@ Pila estilo Wallet en Inicio: cada tarjeta lleva banco/nombre arriba, últimos 4
 - **v1.27.0 (necesita el script v4.1.0):** todas tus tarjetas, también la cuenta de ahorros y la de crédito de siempre, se guardan en la hoja «Cuentas» del Excel con nombre, últimos 4, Visa/Mastercard y color. Si reinstalas la app o cambias de teléfono, vuelven solas. Quitar una tarjeta la desactiva en el Excel (el historial se conserva). Solo la foto de tarjeta («Mi imagen») queda en el teléfono.
 
 - **v1.27.2** — "Tu ritmo del mes" ahora usa solo ingresos ya recibidos y gastos con Saldo (mismo criterio que "Ahorro disponible"); si te pasaste lo dice en rojo. Se quita la franja blanca fija inferior que cortaba la barra de pestañas en el iPhone.
+- **v1.27.3** — "¿Cómo vas este mes?": cuenta simple (ingresos − gastado − fijos pendientes − meta = te queda), con cuánto por día y barra de dinero usado vs. avance del mes.
