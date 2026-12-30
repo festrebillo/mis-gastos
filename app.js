@@ -2,7 +2,7 @@
    Sin librerías. Los datos viven en tu Excel; aquí solo se guardan el enlace del script, el PIN y la última vista. */
 (function () {
   "use strict";
-  var VERSION = "1.27.0";
+  var VERSION = "1.27.1";
 
   /* ---------- utilidades ---------- */
   var $ = function (s) { return document.querySelector(s); };
@@ -941,7 +941,7 @@
       }).join("") + '</div>' + (c.some(function (x) { return !x.error; }) ? '<button class="btn" data-a="enviarCola">Enviar ahora</button>' : "");
     }
     h += '<div class="card diag"><div class="lbl">Diagnóstico de pantalla</div>' + diagnostico() + '<p class="hint" style="margin-top:6px">Si la app no ocupa toda la pantalla, mándame una captura de esto.</p></div>';
-    h += '<div class="card"><div class="kv"><span>Versión de la app</span><b>' + VERSION + '</b></div><div class="kv"><span>Versión del script</span><b>' + esc(E ? E.version : "—") + '</b></div><div class="kv"><span>Conexión</span><b>' + (cfg.demo ? "Demostración" : "Tu script de Google") + '</b></div></div>' +
+    h += '<div class="card"><div class="kv"><span>Versión de la app</span><b>' + VERSION + '</b></div>' + '<div class="kv"><span>Pantalla (ventana · total · app)</span><b>' + window.innerWidth + '×' + window.innerHeight + ' · ' + (window.screen ? screen.width + '×' + screen.height : '—') + ' · ' + (document.getElementById('app') ? document.getElementById('app').offsetHeight : '—') + '</b></div><div class="kv"><span>Versión del script</span><b>' + esc(E ? E.version : "—") + '</b></div><div class="kv"><span>Conexión</span><b>' + (cfg.demo ? "Demostración" : "Tu script de Google") + '</b></div></div>' +
       '<div class="card stack"><div class="lbl">Instalar en tu iPhone</div><p class="hint">En Safari toca Compartir (□↑) → «Agregar a pantalla de inicio». Ábrela desde el ícono y funciona a pantalla completa.</p></div>';
     h += cfg.demo ? '<button class="btn" data-a="salir">Salir de la demostración</button>' :
       '<button class="btn sec2" data-a="cambiarPin">Cambiar el PIN guardado</button><button class="btn bad" data-a="salir">Cerrar sesión y borrar datos del teléfono</button>' +
@@ -1025,11 +1025,12 @@
   /* iPhone: si la ventana quedó más baja que la pantalla (queda un hueco abajo), se estira a la pantalla completa */
   function ajustarAlto() {
     var ap = document.getElementById("app"); if (!ap) return;
-    var full = window.navigator.standalone && window.screen && screen.height, vh = window.innerHeight;
-    ap.style.height = (full && screen.height > vh + 2 && screen.height - vh < 160 && vh > screen.width) ? screen.height + "px" : "";
-    ap.style.bottom = ap.style.height ? "auto" : "";
+    var vertical = window.innerHeight > window.innerWidth, st = window.navigator.standalone === true;
+    if (st && vertical && window.screen && screen.height) { ap.style.height = screen.height + "px"; ap.style.bottom = "auto"; }   // en la app instalada el iPhone a veces mide la ventana más baja que la pantalla: se usa la pantalla completa
+    else { ap.style.height = ""; ap.style.bottom = ""; }
   }
-  window.addEventListener("resize", ajustarAlto); window.addEventListener("orientationchange", function () { setTimeout(ajustarAlto, 300); }); setTimeout(ajustarAlto, 50);
+  window.addEventListener("pageshow", ajustarAlto); document.addEventListener("visibilitychange", function () { if (!document.hidden) ajustarAlto(); });
+  window.addEventListener("resize", ajustarAlto); window.addEventListener("orientationchange", function () { setTimeout(ajustarAlto, 300); }); setTimeout(ajustarAlto, 50); setTimeout(ajustarAlto, 700);
   function cargarEstado(silencioso) {
     if (!cfg) return;
     if (!silencioso && !S.estado) render();
