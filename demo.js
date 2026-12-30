@@ -26,7 +26,7 @@
       ahorroMeses: [{ mes: "Set", neto: 1494.52, ingresos: 3055.7, gastos: 1134.47, pct: 49, cierre: 3415.75 }, { mes: "Oct", neto: 1921.23, ingresos: 3338.5, gastos: 1417.27, pct: 58, cierre: 3812.37 }, { mes: "Nov", neto: 1159.8, ingresos: 1420, gastos: 260.2, pct: 82, cierre: 3782.92 }],
       cuentas: [{ id: "ah", nombre: "", tipo: "debito", principal: true, monto: 3552.92, ingresoMes: 1370, gastoMes: 130 }, { id: "x1", nombre: "Scotiabank", tipo: "debito", monto: 230, ingresoMes: 50, gastoMes: 20 }, { id: "x2", nombre: "Interbank", tipo: "credito", deuda: 150, pendiente: 120, limite: "2027-01-10", diasLimite: 11, consumoMes: 90, diaCierre: 25, diaPago: 10 }],
       frecuentes: ["Starbucks", "Bembos", "Metro", "Uber", "Adobada", "Tambo", "Inkafarma"], avisos: [],
-      categoriasActivas: CATS.map(function (c) { return { nombre: c[0], emoji: c[1] }; })
+      categoriasActivas: CATS.map(function (c) { return { nombre: c[0], emoji: c[1] }; }).concat([{ nombre: "Mascotas", emoji: "🐶", extra: true }])
     });
   }
   function gastosOp(b) {
@@ -72,7 +72,7 @@
       case "ping": return ok({ version: "demo", nombre: "Fernando" });
       case "estado": return estado();
       case "gastos": return gastosOp(b);
-      case "fijos": return ok({ fijos: [{ nombre: "🚗 Pasajes", monto: 120, pagado: false }, { nombre: "🏠 Cuota Casa", monto: 180, pagado: false }, { nombre: "📱 Celular", monto: 45.9, pagado: false }, { nombre: "🎶 Spotify", monto: 19.9, pagado: false }, { nombre: "📺 Netflix", monto: 44.9, pagado: true }, { nombre: "IPAD", monto: 141.58, pagado: true }], pendientes: 4, montoPendiente: 365.8, total: 552.28, mitad: 276.14 });
+      case "fijos": return ok({ fijos: [{ nombre: "🚗 Pasajes", monto: 120, pagado: false }, { nombre: "🏠 Cuota Casa", monto: 180, pagado: false }, { nombre: "📱 Celular", monto: 45.9, pagado: false }, { nombre: "🎶 Spotify", monto: 19.9, pagado: false }, { nombre: "📺 Netflix", monto: 44.9, pagado: true }, { nombre: "IPAD", monto: 141.58, pagado: true }], pendientes: 4, montoPendiente: 365.8, total: 552.28, mitad: 276.14, libres: 14, lista: [{ fila: 1, nombre: "Pasajes", categoria: "Transporte", monto: 120, cuenta: "ah" }, { fila: 2, nombre: "Cuota Casa", categoria: "Servicios / Casa", monto: 180, cuenta: "ah" }, { fila: 3, nombre: "Celular", categoria: "Servicios / Casa", monto: 45.9, cuenta: "ah" }, { fila: 4, nombre: "Netflix", categoria: "Suscripciones", monto: 44.9, cuenta: "x1" }] });
       case "reportes": return reportes(b);
       case "tipicos": return ok({ categorias: { "Restaurantes / Antojos": { n: 14, mediana: 28, p90: 55, max: 80 }, "Transporte": { n: 20, mediana: 12, p90: 30, max: 46 }, "Supermercado": { n: 8, mediana: 85, p90: 160, max: 210 } }, lugares: { "adobada": { n: 6, mediana: 30, p90: 38, max: 40 }, "uber": { n: 9, mediana: 14, p90: 28, max: 46 } } });
       case "informes": return ok({ mes: "Noviembre", mesAnteriorNombre: "Octubre", anio: 2026, ingresos: 1420, gastos: 260.3, mesAnteriorGastos: 3310.6, promedioDiario: 13, categorias: [{ categoria: "Restaurantes / Antojos", emoji: "🍔", monto: 48.9, mesAnterior: 410 }, { categoria: "Supermercado", emoji: "🛒", monto: 87.4, mesAnterior: 620 }, { categoria: "Transporte", emoji: "🚕", monto: 46.5, mesAnterior: 190 }, { categoria: "Suscripciones", emoji: "📺", monto: 44.9, mesAnterior: 44.9 }, { categoria: "Salud y Farmacia", emoji: "💊", monto: 32.6, mesAnterior: 0 }],

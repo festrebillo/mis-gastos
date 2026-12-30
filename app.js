@@ -2,7 +2,7 @@
    Sin librerías. Los datos viven en tu Excel; aquí solo se guardan el enlace del script, el PIN y la última vista. */
 (function () {
   "use strict";
-  var VERSION = "1.23.1";
+  var VERSION = "1.24.0";
 
   /* ---------- utilidades ---------- */
   var $ = function (s) { return document.querySelector(s); };
@@ -791,9 +791,31 @@
       h += '<button class="btn" data-a="pagarFijos"' + (n ? "" : " disabled") + '>' + (n ? "Pagar " + n + " seleccionado" + (n > 1 ? "s" : "") + " · " + money(tot) : "Marca los que ya pagaste") + '</button>';
       h += '<p class="hint">Al pagar se registra un gasto con Saldo Disponible y se marca el fijo en tu Excel.</p>';
     } else h += '<div class="empty">✅ Todos los fijos de este mes están pagados.</div>';
+    h += '<div class="sec"><span>Mi lista de fijos</span></div><div class="grp">' + ((D.lista || []).map(function (x) { var c = tarjetas().filter(function (t) { return t.id === (x.cuenta || "ah"); })[0]; return '<button class="row" data-a="fijoEditar" data-v="' + x.fila + '"><span class="gi">' + emojiCat(x.categoria) + '</span><span class="gt"><b>' + esc(x.nombre) + '</b><small>' + esc(x.categoria || "") + (c ? " · " + esc(c.nombre || tipoTxt(c)) : "") + '</small></span><span class="gr">' + money(x.monto) + '</span></button>'; }).join("") || '<div class="empty" style="padding:12px">Aún no hay gastos fijos.</div>') + '</div>' +
+      '<button class="btn sec2" data-a="fijoNuevo"' + (D.libres === 0 ? " disabled" : "") + '>+ Agregar gasto fijo</button>' + (D.libres === 0 ? '<p class="hint">La lista está llena (20).</p>' : "");
     var pag = D.fijos.filter(function (x) { return x.pagado; });
     if (pag.length) h += '<div class="sec"><span>Ya pagados</span></div><div class="card" style="padding:4px 15px">' + pag.map(function (x) { return '<div class="cb done"><span class="box">✓</span><span style="flex:1">' + esc(x.nombre) + '</span><b>' + money(x.monto) + '</b></div>'; }).join("") + '</div>';
     return h;
+  }
+  function hojaCategoria(nombre) {
+    var c = nombre ? ((S.estado && S.estado.categoriasActivas) || []).filter(function (x) { return x.nombre === nombre; })[0] : null;
+    S.ctNom = nombre || ""; S.ctDel = false; S.ctTipo = "G";
+    abrirHoja('<div class="grab"></div><h3>' + (c ? "Categoría" : "Nueva categoría") + '</h3>' +
+      (c ? '<p class="hint">Es una categoría creada por ti. Si la quitas, sus gastos anteriores se conservan.</p><div class="card"><div class="kv"><span>' + c.emoji + ' ' + esc(c.nombre) + '</span></div></div><button class="btn sec2" id="ct-del" data-a="catQuitar">Quitar categoría</button>' :
+        '<div style="display:flex;gap:10px"><div style="width:84px"><label class="l">Emoji</label><input class="field" id="ct-e" maxlength="4" autocomplete="off" placeholder="🏷️" style="text-align:center"></div><div style="flex:1"><label class="l">Nombre</label><input class="field" id="ct-n" maxlength="30" autocomplete="off" placeholder="Ej.: Mascotas"></div></div>' +
+        '<div><label class="l">Tipo</label><div class="seg" id="ct-t"><button class="" data-a="ctTipo" data-v="N">Necesidad</button><button class="on" data-a="ctTipo" data-v="G">Gusto</button></div></div><button class="btn" data-a="catGuardar">Guardar</button>') +
+      '<button class="btn sec2" data-a="cerrar">Cerrar</button>');
+  }
+  function emojiCat(n) { var c = (S.estado && S.estado.categoriasActivas || []).filter(function (x) { return x.nombre === n; })[0]; return c ? c.emoji : "🏷️"; }
+  function hojaFijo(fila) {
+    var D = S.FJ.data || {}, f = fila ? (D.lista || []).filter(function (x) { return x.fila === fila; })[0] : null, cats = (S.estado && S.estado.categoriasActivas) || [];
+    S.fj = { fila: f ? f.fila : 0, nombre: f ? f.nombre : "" }; S.fjDel = false;
+    abrirHoja('<div class="grab"></div><h3>' + (f ? "Editar gasto fijo" : "Nuevo gasto fijo") + '</h3>' +
+      '<div><label class="l">Nombre</label><input class="field" id="fj-n" maxlength="40" autocomplete="off" placeholder="Ej.: Netflix" value="' + esc(f ? f.nombre : "") + '"></div>' +
+      '<div><label class="l">Monto al mes (S/)</label><input class="field" id="fj-m" inputmode="decimal" autocomplete="off" placeholder="0.00" value="' + (f ? f.monto : "") + '"></div>' +
+      '<div><label class="l">Categoría</label><select class="field" id="fj-c">' + cats.map(function (c) { return '<option value="' + esc(c.nombre) + '"' + (f && f.categoria === c.nombre ? " selected" : (!f && c.nombre === "Suscripciones" ? " selected" : "")) + '>' + c.emoji + ' ' + esc(c.nombre) + '</option>'; }).join("") + '</select></div>' +
+      '<div><label class="l">Se paga con</label><select class="field" id="fj-t">' + opcionesCta(debitos(), f && f.cuenta ? f.cuenta : "ah") + '</select></div>' +
+      '<button class="btn" data-a="fijoGuardar">Guardar</button>' + (f ? '<button class="btn sec2" id="fj-del" data-a="fijoQuitar">Quitar de mi lista</button>' : "") + '<button class="btn sec2" data-a="cerrar">Cancelar</button>');
   }
   function comparaCard(D) {
     var ant = D.mesAnteriorNombre || "el mes anterior";
@@ -876,7 +898,8 @@
       [["activa", "Activa"], ["tranquila", "Tranquila"], ["apagada", "Apagada"]].map(function (o) { return '<button class="' + ((PREF.mascota || "activa") === o[0] ? "on" : "") + '" data-a="mascota" data-v="' + o[0] + '">' + o[1] + '</button>'; }).join("") +
       '</div><p class="hint" style="margin-top:6px">Fergard, tu dragón, pasea y hace travesuras mientras la app está abierta (salta entre tus tarjetas, juega con tu meta y reacciona cuando usas la tarjeta), sin tapar nada ni bloquear tus toques. «Tranquila»: solo duerme y escupe chispas en su sitio. En «Registrar» se esconde mientras escribes. Evoluciona con tus logros.</p></div>';
     h += '<div class="card"><div class="lbl">Tarjetas</div><p class="hint" style="margin-top:4px">Se muestran en Inicio, apiladas como en Wallet. Se guardan solo en este teléfono.</p><div class="grp" style="margin-top:8px">' + tarjetas().map(function (c) { return filaG('<i class="mini-t" style="background:' + ((window.MGT && MGT.estilo(c.dis)) ? MGT.estilo(c.dis).bg : c.dis === "foto" ? "#2A3140" : (TEMAS[c.tema] || TEMAS.grafito).bg) + '"></i>', esc(c.nombre || tipoTxt(c)), tipoTxt(c) + (c.ult4 ? " · •••• " + esc(c.ult4) : ""), "", 'data-a="tjAbrir" data-v="' + esc(c.id) + '"'); }).join("") + '</div>' + (tarjetas().length < 5 ? '<button class="btn sec2" style="margin-top:10px" data-a="cardNueva">+ Agregar tarjeta</button>' : "") + '</div>';
-    h += '<div class="card"><div class="lbl">Íconos</div><div class="seg" style="margin-top:8px">' +
+    h += '<div class="card"><div class="lbl">Categorías</div><p class="hint" style="margin-top:4px">Las que usas al registrar un gasto. Puedes crear las tuyas.</p><div class="grp" style="margin-top:8px">' + ((E && E.categoriasActivas) || []).map(function (c) { return filaG(c.emoji, esc(c.nombre), c.extra ? "Creada por ti" : "", "", c.extra ? 'data-a="catEditar" data-v="' + esc(c.nombre) + '"' : 'data-a="nada"'); }).join("") + '</div><button class="btn sec2" data-a="catNueva">+ Nueva categoría</button></div>' +
+      '<div class="card"><div class="lbl">Íconos</div><div class="seg" style="margin-top:8px">' +
       [["ms", "Iconos de línea"], ["sys", "Del teléfono"]].map(function (o) { return '<button class="' + ((PREF.emoji || "ms") === o[0] ? "on" : "") + '" data-a="emoji" data-v="' + o[0] + '">' + o[1] + '</button>'; }).join("") +
       '</div><p class="hint" style="margin-top:6px">Íconos de línea de un solo tono (aspecto sobrio). «Del teléfono» muestra los emoticones de Apple.</p></div>';
     h += '<div class="card"><div class="lbl">Inicio rápido</div><button class="cb' + (PREF.abrirRegistrar ? " on" : "") + '" data-a="abrirRegistrar" style="margin-top:4px"><span class="box">' + (PREF.abrirRegistrar ? "✓" : "") + '</span><span style="flex:1">Abrir la app directamente en «Registrar» con el teclado de números</span></button></div>';
@@ -1754,6 +1777,29 @@
       Array.prototype.forEach.call(document.querySelectorAll('#cwd .dp'), function (d) { d.classList.toggle('on', d.getAttribute('data-id') === v); });
       var el2 = st.querySelector('[data-id="' + v + '"] .cwi'); if (el2) { el2.classList.remove("lift"); void el2.offsetWidth; el2.classList.add("lift"); }
       if (navigator.vibrate) { try { navigator.vibrate(12); } catch (e) {} }
+    },
+    fijoNuevo: function () { hojaFijo(0); },
+    fijoEditar: function (v) { hojaFijo(+v); },
+    fijoGuardar: function () {
+      var n = $("#fj-n").value.trim(), m = parseFloat(($("#fj-m").value || "").replace(",", "."));
+      if (!n) { toast("Escribe el nombre", "err"); return; } if (!(m > 0)) { toast("Escribe el monto", "err"); return; }
+      app("fijo_guardar", { fila: S.fj.fila || undefined, concepto: n, monto: m, categoria: $("#fj-c").value, cuenta: $("#fj-t").value }).then(function (j) { cerrarHoja(); toast(j.mensaje || "Listo", "ok"); S.FJ.data = null; cargarFijos(); cargarEstado(true); }).catch(fail);
+    },
+    fijoQuitar: function () {
+      var b = $("#fj-del"); if (!S.fjDel) { S.fjDel = true; if (b) b.textContent = "Toca otra vez para quitarlo"; return; }
+      app("fijo_quitar", { fila: S.fj.fila, nombre: S.fj.nombre }).then(function (j) { cerrarHoja(); toast(j.mensaje || "Listo", "ok"); S.FJ.data = null; cargarFijos(); cargarEstado(true); }).catch(fail);
+    },
+    nada: function () {},
+    catNueva: function () { hojaCategoria(null); },
+    catEditar: function (v) { hojaCategoria(v); },
+    catGuardar: function () {
+      var n = $("#ct-n").value.trim(), e = $("#ct-e").value.trim() || "🏷️"; if (!n) { toast("Escribe el nombre", "err"); return; }
+      app("categoria_guardar", { nombre: n, emoji: e, tipo: S.ctTipo || "G" }).then(function (j) { cerrarHoja(); toast(j.mensaje || "Listo", "ok"); cargarEstado(true); }).catch(fail);
+    },
+    ctTipo: function (v) { S.ctTipo = v; Array.prototype.forEach.call(document.querySelectorAll("#ct-t button"), function (b) { b.classList.toggle("on", b.getAttribute("data-v") === v); }); },
+    catQuitar: function () {
+      var b = $("#ct-del"); if (!S.ctDel) { S.ctDel = true; if (b) b.textContent = "Toca otra vez para quitarla"; return; }
+      app("categoria_quitar", { nombre: S.ctNom }).then(function (j) { cerrarHoja(); toast(j.mensaje || "Listo", "ok"); cargarEstado(true); }).catch(fail);
     },
     cardTransferir: function () { if (debitos().length > 1) hojaTransferir(); },
     cardPagar: function () { if (creditos().length) hojaPagar(); },
