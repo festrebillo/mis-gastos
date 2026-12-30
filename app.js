@@ -2,7 +2,7 @@
    Sin librerías. Los datos viven en tu Excel; aquí solo se guardan el enlace del script, el PIN y la última vista. */
 (function () {
   "use strict";
-  var VERSION = "1.24.1";
+  var VERSION = "1.25.0";
 
   /* ---------- utilidades ---------- */
   var $ = function (s) { return document.querySelector(s); };
@@ -277,7 +277,12 @@
     turquesa: { n: "Turquesa", bg: "linear-gradient(135deg,#0E9FB5 0%,#0C7C98 50%,#0B5E85 100%)", tx: "#FFFFFF" },
     verde: { n: "Verde", bg: "linear-gradient(135deg,#0FA37F 0%,#0B7A66 50%,#075248 100%)", tx: "#FFFFFF" },
     rojo: { n: "Rojo", bg: "linear-gradient(135deg,#EC111A 0%,#B40D14 100%)", tx: "#FFFFFF" },
-    naranja: { n: "Naranja", bg: "linear-gradient(135deg,#F28A2E 0%,#D4601A 55%,#8F3A0E 100%)", tx: "#FFFFFF" }
+    naranja: { n: "Naranja", bg: "linear-gradient(135deg,#F28A2E 0%,#D4601A 55%,#8F3A0E 100%)", tx: "#FFFFFF" },
+    morado: { n: "Morado", bg: "linear-gradient(135deg,#8E5CE6 0%,#6A3CC4 52%,#3F2392 100%)", tx: "#FFFFFF" },
+    rosa: { n: "Rosa", bg: "linear-gradient(135deg,#F06AA6 0%,#D1397F 55%,#962463 100%)", tx: "#FFFFFF" },
+    vino: { n: "Vino", bg: "linear-gradient(135deg,#9B2C45 0%,#721C33 55%,#451020 100%)", tx: "#FFFFFF" },
+    celeste: { n: "Celeste", bg: "linear-gradient(135deg,#6EC1F2 0%,#3E9BD8 55%,#2674AE 100%)", tx: "#FFFFFF" },
+    negro: { n: "Negro", bg: "linear-gradient(135deg,#2B2B2E 0%,#111113 60%,#000000 100%)", tx: "#FFFFFF" }
   };
   var PK = 40, CH = 198, CHV = 301;                      // franja visible de cada tarjeta de atrás · alto de la tarjeta
   function tarjetas() {
@@ -393,6 +398,7 @@
     S.tj = c ? JSON.parse(JSON.stringify(c)) : { id: null, rol: "extra", nombre: "", ult4: "", red: "visa", tema: "grafito", tipo: "ahorro" }; S.tjDel = false;
     var T = S.tj, extra = T.rol === "extra";
     abrirHoja('<div class="grab"></div><h3>' + (c ? "Editar tarjeta" : "Agregar tarjeta") + '</h3>' +
+      '<div class="tjp" id="tj-prev"></div>' +
       '<div><label class="l">Banco / nombre (sale arriba a la izquierda)</label><input class="field" id="tj-n" maxlength="26" autocomplete="off" placeholder="Ej.: Scotiabank" value="' + esc(T.nombre) + '"></div>' +
       '<div><label class="l">Últimos 4 dígitos</label><input class="field" id="tj-u" inputmode="numeric" maxlength="4" pattern="[0-9]*" autocomplete="off" placeholder="0000" value="' + esc(T.ult4) + '"></div>' +
       '<div><label class="l">Red</label><div class="seg" id="tj-red">' + [["visa", "Visa"], ["mc", "Mastercard"], ["", "Ninguna"]].map(function (o) { return '<button class="' + (T.red === o[0] ? "on" : "") + '" data-a="tjRed" data-v="' + o[0] + '">' + o[1] + '</button>'; }).join("") + '</div></div>' +
@@ -400,8 +406,16 @@
       (extra ? '<div><label class="l">Tipo</label><div class="seg" id="tj-tipo">' + [["debito", "Débito (mis ahorros)"], ["credito", "Crédito"]].map(function (o) { return '<button class="' + ((T.tipo === o[0] || (o[0] === "debito" && T.tipo === "ahorro")) ? "on" : "") + '" data-a="tjTipo" data-v="' + o[0] + '">' + o[1] + '</button>'; }).join("") + '</div></div>' : "") +
       '<div><label class="l">Diseño de la tarjeta</label><div class="dsg" id="tj-dis">' + [["", "Color liso", "linear-gradient(135deg,#3A4150,#0E121B)"]].concat(window.MGT ? MGT.lista().map(function (x) { return [x.id, x.n, x.bg]; }) : []).concat([["pal", "Colores de una foto", "linear-gradient(135deg,#E5484D,#F28A2E,#1E7BEF)"], ["foto", "Mi imagen", "linear-gradient(135deg,#5B6B86,#2A3140)"]]).map(function (o) { return '<button class="' + ((T.dis || "") === o[0] ? "on" : "") + '" data-a="tjDis" data-v="' + o[0] + '"><i style="background:' + o[2] + '"></i><span>' + o[1] + '</span></button>'; }).join("") + '</div>' +
       '<input type="file" id="tj-file" accept="image/*" hidden><p class="hint" id="tj-fh" style="margin-top:6px' + (T.dis === "foto" || T.dis === "pal" ? "" : ";display:none") + '">Sube una foto de la tarjeta: «Colores de una foto» toma sus colores; «Mi imagen» la usa tal cual (recórtala antes). Se guarda solo en este teléfono.</p></div>' +
-      '<div id="tj-colores"' + (T.dis ? " hidden" : "") + '><label class="l">Color</label><div class="tsw" id="tj-tema">' + Object.keys(TEMAS).map(function (k) { return '<button class="' + (T.tema === k ? "on" : "") + '" data-a="tjTema" data-v="' + k + '" aria-label="' + TEMAS[k].n + '"><i style="background:' + TEMAS[k].bg + '"></i><span>' + TEMAS[k].n + '</span></button>'; }).join("") + '</div></div>' +
+      '<div id="tj-colores"' + (T.dis ? " hidden" : "") + '><label class="l">Color</label><div class="tsw" id="tj-tema">' + Object.keys(TEMAS).map(function (k) { return '<button class="' + (T.tema === k ? "on" : "") + '" data-a="tjTema" data-v="' + k + '" aria-label="' + TEMAS[k].n + '"><i style="background:' + TEMAS[k].bg + '"></i><span>' + TEMAS[k].n + '</span></button>'; }).join("") + '<label class="tcu' + (T.col ? " on" : "") + '"><i style="background:' + (T.col && T.col.length === 2 ? "linear-gradient(135deg," + T.col[0] + "," + T.col[1] + ")" : "conic-gradient(#EC111A,#F28A2E,#F2D64B,#0FA37F,#1E7BEF,#8E5CE6,#EC111A)") + '"></i><span>Elegir otro color</span><input type="color" id="tj-cust" value="' + (T.col && T.col[0] ? T.col[0] : "#1E7BEF") + '"></label></div></div>' +
       '<button class="btn" data-a="tjGuardar">Guardar</button>' + (c && extra ? '<button class="btn sec2" id="tj-del" data-a="tjBorrar">Quitar esta tarjeta</button>' : "") + '<button class="btn sec2" data-a="cerrar">Cancelar</button>');
+    tjPrev();
+  }
+  function tjMezcla(hex, k) { var n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255, f = function (v) { return Math.max(0, Math.min(255, Math.round(v * k))); }; return "#" + ((1 << 24) + (f(r) << 16) + (f(g) << 8) + f(b)).toString(16).slice(1); }
+  function tjPrev() {
+    var T = S.tj, el = $("#tj-prev"); if (!T || !el) return;
+    var tm = TEMAS[T.tema] || TEMAS.grafito, ds = window.MGT && T.dis && T.dis !== "foto" ? MGT.estilo(T.dis) : null, tx = ds ? "#FFFFFF" : (T.col && T.col.length === 2 ? (T.tx || "#FFFFFF") : tm.tx), n = $("#tj-n"), u = $("#tj-u");
+    el.style.background = cwFondo(T); el.style.color = tx;
+    el.innerHTML = '<b>' + esc((n ? n.value.trim() : T.nombre) || "Tu banco") + '</b><span>•••• ' + esc((u ? u.value.replace(/\D/g, "").slice(0, 4) : T.ult4) || "0000") + '</span><em>' + (T.red === "visa" ? "VISA" : T.red === "mc" ? "Mastercard" : "") + '</em>';
   }
   function tjLeer() { var T = S.tj; if (!T) return; var n = $("#tj-n"), u = $("#tj-u"), dd = $("#tj-deuda"), dc = $("#tj-cierre"), dp = $("#tj-pago"); if (dd) T.deudaIni = dd.value.replace(",", "."); if (dc) T.diaCierre = dc.value.replace(/\D/g, "").slice(0, 2); if (dp) T.diaPago = dp.value.replace(/\D/g, "").slice(0, 2); if (n) T.nombre = n.value.trim(); if (u) T.ult4 = u.value.replace(/\D/g, "").slice(0, 4); }
   function anillo(pc, cls) {
@@ -443,11 +457,11 @@
   function claseEstado(pct) { return pct === null ? "" : pct > 100 ? "b" : pct >= 80 ? "w" : "ok"; }
   function textoEstado(pct) { return pct === null ? "Sin tope" : pct > 100 ? "🔴 Excedido" : pct >= 80 ? "🟠 Al límite" : "🟢 En control"; }
   function filaPres(p, editable) {
-    var pct = p.tope ? Math.min(100, p.pct || 0) : 0, c = claseEstado(p.pct);
-    var inner = '<div style="display:flex;justify-content:space-between;gap:8px;font-size:calc(12px*var(--fs,1))"><b style="font-weight:600">' + p.emoji + ' ' + esc(p.categoria) + '</b><span style="color:var(--mut);font-variant-numeric:tabular-nums">' +
-      money(p.gastado) + (p.tope ? ' / ' + money(p.tope) + (p.referencia ? ' ref.' : '') : "") + '</span></div>' +
-      (p.tope ? '<div class="bar ' + c + '"><i ' + wi(pct) + '></i></div><div class="hint" style="margin-top:4px">' + textoEstado(p.pct) + (p.referencia ? " (promedio de meses anteriores)" : "") + '</div>' : '<div class="hint" style="margin-top:2px">Sin tope · toca para fijar uno</div>');
-    return editable ? '<button class="it" style="display:block" data-a="topeEditar" data-v="' + esc(p.categoria) + '">' + inner + '</button>' : '<div style="padding:7px 0">' + inner + '</div>';
+    var pct = p.tope ? Math.min(100, p.pct || 0) : 0, c = claseEstado(p.pct), resta = p.tope ? p.tope - p.gastado : 0;
+    var estado = !p.tope ? "" : p.pct > 100 ? '<span class="pill b">Pasado por ' + money(-resta) + '</span>' : p.pct >= 80 ? '<span class="pill w">Te quedan ' + money(resta) + '</span>' : '<span class="pill">Te quedan ' + money(resta) + '</span>';
+    var inner = '<span class="ico">' + p.emoji + '</span><span class="prb"><span class="prh"><b>' + esc(p.categoria) + '</b><span class="prm">' + money(p.gastado) + (p.tope ? ' <em>de ' + money(p.tope) + (p.referencia ? ' ref.' : '') + '</em>' : "") + '</span></span>' +
+      (p.tope ? '<div class="bar ' + c + '"><i ' + wi(pct) + '></i></div><span class="prf">' + estado + (p.referencia ? '<small>promedio de meses anteriores</small>' : '<small>' + Math.round(p.pct || 0) + '% usado</small>') + '</span>' : '<small class="prs">Sin tope · toca para fijar uno</small>') + '</span>';
+    return editable ? '<button class="it pr" data-a="topeEditar" data-v="' + esc(p.categoria) + '">' + inner + '</button>' : '<div class="pr">' + inner + '</div>';
   }
 
   /* ---- Registrar ---- */
@@ -1000,13 +1014,15 @@
   }
   function ritmoCard() {
     var R = ritmo(); if (!R) return "";
-    var m = S.estado.metaAhorro, buena = m ? R.proyNeto >= R.obj : R.proyNeto >= 0;
-    return '<div class="card"><div class="lbl">Tu ritmo del mes</div>' +
-      '<div class="two2"><div><span class="hint">Puedes gastar hoy</span><div class="med">' + money(R.hoyPuede) + '</div></div><div><span class="hint">Llevas por día</span><div class="med">' + money(R.ritmoDia) + '</div></div></div>' +
-      '<div class="kv" style="margin-top:8px"><span>Si sigues así, gastarás con Saldo</span><b>' + money(R.proyGastos) + '</b></div>' +
-      '<div class="kv"><span>Ahorro estimado al cierre</span><b style="color:' + (buena ? "var(--ok)" : "var(--bad)") + '">' + money(R.proyNeto) + '</b></div>' +
-      '<div class="hint" style="margin-top:6px">' + (m ? (buena ? "🎯 Cumplirías tu meta de " + money(R.obj) + ". " : "⚠️ Quedarías " + money(R.obj - R.proyNeto) + " por debajo de tu meta de " + money(R.obj) + ". ") : "") +
-      'Es una estimación según tus hábitos de este mes y de los anteriores.</div></div>';
+    var E = S.estado, m = E.metaAhorro, buena = m ? R.proyNeto >= R.obj : R.proyNeto >= 0;
+    var h = hoyE(), dm = new Date(h.getFullYear(), h.getMonth() + 1, 0).getDate(), dia = h.getDate(), pm = Math.round(dia / dm * 100);
+    var msg = m ? (buena ? "Cumplirías tu meta de " + money(R.obj) : "Quedarías " + money(R.obj - R.proyNeto) + " por debajo de tu meta de " + money(R.obj)) : (buena ? "Terminarías el mes con ahorro" : "Terminarías el mes gastando más de lo que ingresa");
+    return '<div class="card rit"><div class="rth"><span class="ico">📈</span><span class="rtt"><b>Tu ritmo del mes</b><small>Día ' + dia + ' de ' + dm + ' · ' + pm + '% del mes</small></span><span class="pill ' + (buena ? "" : "w") + '">' + (buena ? "Vas bien" : "Ojo") + '</span></div>' +
+      '<div class="rtw"><div class="rt1"><span class="rti">💵</span><small>Puedes gastar hoy</small><div class="med">' + money(R.hoyPuede) + '</div></div><div class="rt1"><span class="rti">📊</span><small>Llevas por día</small><div class="med">' + money(R.ritmoDia) + '</div></div></div>' +
+      '<div class="rtp"><div class="bar"><i ' + wi(pm) + '></i></div></div>' +
+      '<div class="rtl"><span class="ico">🎯</span><span>Gastarías con Saldo hasta fin de mes</span><b>' + money(R.proyGastos) + '</b></div>' +
+      '<div class="rtl"><span class="ico">🌱</span><span>Ahorro estimado al cierre</span><b style="color:' + (buena ? "var(--ok)" : "var(--bad)") + '">' + money(R.proyNeto) + '</b></div>' +
+      '<div class="hint rtn">' + msg + '. Es una estimación según tus hábitos de este mes y de los anteriores.</div></div>';
   }
   function puedoHtml() {
     var F = S.F, E = S.estado, monto = parseFloat(String(F.monto).replace(",", "."));
@@ -1794,7 +1810,7 @@
     catEditar: function (v) { hojaCategoria(v); },
     catGuardar: function () {
       var n = $("#ct-n").value.trim(), e = $("#ct-e").value.trim() || "🏷️"; if (!n) { toast("Escribe el nombre", "err"); return; }
-      app("categoria_guardar", { nombre: n, emoji: e, tipo: S.ctTipo || "G" }).then(function (j) { cerrarHoja(); toast(j.mensaje || "Listo", "ok"); cargarEstado(true); }).catch(fail);
+      app("categoria_guardar", { nombre: n, emoji: e, tipoCat: S.ctTipo || "G" }).then(function (j) { cerrarHoja(); toast(j.mensaje || "Listo", "ok"); cargarEstado(true); }).catch(fail);
     },
     ctTipo: function (v) { S.ctTipo = v; Array.prototype.forEach.call(document.querySelectorAll("#ct-t button"), function (b) { b.classList.toggle("on", b.getAttribute("data-v") === v); }); },
     catQuitar: function () {
@@ -1816,14 +1832,15 @@
     cardEditar: function () { hojaTarjetaVisual(frenteId()); },
     tjAbrir: function (v) { hojaTarjetaVisual(v); },
     cardNueva: function () { hojaTarjetaVisual(null); },
-    tjRed: function (v) { tjLeer(); S.tj.red = v; Array.prototype.forEach.call(document.querySelectorAll("#tj-red button"), function (b) { b.classList.toggle("on", b.getAttribute("data-v") === v); }); },
+    tjRed: function (v) { tjLeer(); S.tj.red = v; Array.prototype.forEach.call(document.querySelectorAll("#tj-red button"), function (b) { b.classList.toggle("on", b.getAttribute("data-v") === v); }); tjPrev(); },
     tjTipo: function (v) { tjLeer(); S.tj.tipo = v; var cb = $("#tj-cred"); if (cb) cb.hidden = v !== "credito"; Array.prototype.forEach.call(document.querySelectorAll("#tj-tipo button"), function (b) { b.classList.toggle("on", b.getAttribute("data-v") === v); }); },
     tjDis: function (v) {
       tjLeer(); S.tj.dis = v; if (v !== "pal") S.tj.col = null; Array.prototype.forEach.call(document.querySelectorAll("#tj-dis button"), function (b) { b.classList.toggle("on", b.getAttribute("data-v") === v); });
       var c = $("#tj-colores"); if (c) c.hidden = !!v; var h = $("#tj-fh"); if (h) h.style.display = v === "foto" || v === "pal" ? "" : "none";
       if (v === "foto" || v === "pal") { var f = $("#tj-file"); if (f) f.click(); }
+      tjPrev();
     },
-    tjTema: function (v) { S.tj && (S.tj.col = null); tjLeer(); S.tj.tema = v; Array.prototype.forEach.call(document.querySelectorAll("#tj-tema button"), function (b) { b.classList.toggle("on", b.getAttribute("data-v") === v); }); },
+    tjTema: function (v) { S.tj && (S.tj.col = null); tjLeer(); S.tj.tema = v; Array.prototype.forEach.call(document.querySelectorAll("#tj-tema button"), function (b) { b.classList.toggle("on", b.getAttribute("data-v") === v); }); var cu = document.querySelector(".tcu"); if (cu) cu.classList.remove("on"); tjPrev(); },
     tjGuardar: function () {
       tjLeer(); var T = S.tj, t = tarjetas();
       if (T.dis === "foto" && !T.img) T.dis = ""; if (T.dis === "pal") { if (!T.col) T.dis = ""; else T.dis = ""; } if (T.dis !== "pal" && T.dis) T.col = null;
@@ -1831,7 +1848,7 @@
       if (T.id) { for (var i = 0; i < t.length; i++) if (t[i].id === T.id) t[i] = T; }
       else { T.id = "x" + Date.now().toString(36); t.push(T); }
       guardarPref(); S.frente = T.id; cerrarHoja(); S.anim = false; render(); toast("Tarjeta guardada", "ok");
-      if (T.rol === "extra") app("cuenta_guardar", { id: T.id, nombre: T.nombre, tipo: T.tipo === "credito" ? "credito" : "debito", deudaInicial: T.deudaIni, diaCierre: T.diaCierre, diaPago: T.diaPago }).then(function () { cargarEstado(true); }).catch(function () { toast("La tarjeta quedó en el teléfono; no pude guardarla en tu Excel", "err"); });
+      if (T.rol === "extra") app("cuenta_guardar", { id: T.id, nombre: T.nombre, tipoCuenta: T.tipo === "credito" ? "credito" : "debito", deudaInicial: T.deudaIni, diaCierre: T.diaCierre, diaPago: T.diaPago }).then(function () { cargarEstado(true); }).catch(function () { toast("La tarjeta quedó en el teléfono; no pude guardarla en tu Excel", "err"); });
     },
     tjBorrar: function () {
       var b = $("#tj-del"); if (!S.tjDel) { S.tjDel = true; if (b) b.textContent = "Toca otra vez para quitarla"; return; }
@@ -2026,6 +2043,16 @@
   window.addEventListener("online", function () { enviarCola(false); cargarEstado(true); });
   if (cfg && !cfg.demo && PREF.lock) { S.locked = true; S.lockIn = ""; }
   if (PREF.abrirRegistrar) S.tab = "registrar";
+  document.addEventListener("input", function (e) {
+    if (!S.tj) return;
+    if (e.target.id === "tj-n" || e.target.id === "tj-u") tjPrev();
+    else if (e.target.id === "tj-cust") {
+      var h = e.target.value, n = parseInt(h.slice(1), 16), l = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+      S.tj.col = [h, tjMezcla(h, 0.58)]; S.tj.tx = l > 0.72 ? "#17202C" : "#FFFFFF";
+      Array.prototype.forEach.call(document.querySelectorAll("#tj-tema button"), function (b) { b.classList.remove("on"); });
+      var cu = e.target.parentNode; cu.classList.add("on"); cu.querySelector("i").style.background = "linear-gradient(135deg," + S.tj.col[0] + "," + S.tj.col[1] + ")"; tjPrev();
+    }
+  });
   document.addEventListener("input", function (e) {                  // selector «Personalizar» de Ajustes
     if (e.target.id !== "c-a1") return;
     PREF.color = "custom"; PREF.colorCustom = { a1: $("#c-a1").value, a2: $("#c-a1").value }; guardarPref(); aplicarColor();

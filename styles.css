@@ -990,3 +990,34 @@ input,select,textarea,.field{font-size:max(16px,calc(16px*var(--fs,1)))}
 .cwb .filt{flex-wrap:wrap;justify-content:center;overflow:visible}
 /* iPhone: un campo con letra menor de 16 px hace zoom al tocarlo y la pantalla se queda ampliada */
 .search input,.grp .gin,.catline input{font-size:max(16px,calc(16px*var(--fs,1)))}
+
+/* ojo de la tarjeta: más adentro de la esquina */
+.cw.cl .ojo,.cw.dis .ojo{right:20px;top:14px}
+/* presupuesto con icono */
+.pr{display:flex;gap:12px;align-items:flex-start;padding:9px 0;width:100%;text-align:left}
+.pr+.pr{border-top:1px solid var(--line)}
+.pr .prb{flex:1;min-width:0;display:block}
+.pr .prh{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:calc(14px*var(--fs,1))}
+.pr .prh b{font-weight:600}.pr .prm{font-variant-numeric:tabular-nums;font-weight:600}.pr .prm em{font-style:normal;font-weight:400;color:var(--mut);font-size:calc(12px*var(--fs,1))}
+.pr .bar{margin-top:7px}
+.pr .prf{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:5px}.pr .prf .pill{margin-top:0}
+.pr small{color:var(--mut);font-size:calc(11px*var(--fs,1))}.pr .prs{display:block;margin-top:3px}
+/* tu ritmo del mes */
+.rit .rth{display:flex;align-items:center;gap:12px}.rit .rtt{flex:1;display:block}.rit .rtt b{display:block;font-size:calc(15px*var(--fs,1));font-weight:600}.rit .rtt small{color:var(--mut);font-size:calc(11px*var(--fs,1))}
+.rit .rth .pill{margin-top:0}
+.rit .rtw{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.rit .rt1{background:var(--ico);border-radius:16px;padding:12px}.rit .rt1 small{display:block;color:var(--mut);font-size:calc(11px*var(--fs,1));margin-top:6px}.rit .rt1 .rti svg{width:20px;height:20px;color:var(--navy2)}
+.rit .rtp{margin:12px 0 4px}
+.rit .rtl{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:calc(13px*var(--fs,1))}.rit .rtl:first-of-type{border-top:0}
+.rit .rtl .ico{width:34px;height:34px;border-radius:11px}.rit .rtl span:nth-child(2){flex:1}.rit .rtl b{font-variant-numeric:tabular-nums}
+.rit .rtn{margin-top:4px}
+
+/* vista previa y color a elección al crear/editar tarjeta */
+.tjp{height:112px;border-radius:16px;padding:14px 16px;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto 1fr;align-items:end;box-shadow:0 8px 22px rgba(0,20,60,.22);position:sticky;top:0;z-index:3}
+.tjp b{font-style:italic;font-weight:700;font-size:calc(18px*var(--fs,1));grid-column:1/-1;align-self:start}
+.tjp span{font-size:calc(13px*var(--fs,1));letter-spacing:2px;opacity:.9}.tjp em{font-style:italic;font-weight:700;font-size:calc(14px*var(--fs,1))}
+.tsw .tcu{border:2px solid transparent;border-radius:12px;padding:4px;text-align:center;font-size:calc(11px*var(--fs,1));color:var(--mut);position:relative;display:block;cursor:pointer}
+.tsw .tcu.on{border-color:var(--core);color:var(--ink);font-weight:600}
+.tsw .tcu i{display:block;height:30px;border-radius:8px;margin-bottom:3px}
+.tsw .tcu input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.tjp{top:-8px;box-shadow:0 -14px 0 10px var(--bg),0 10px 18px -6px rgba(0,20,60,.28)}
