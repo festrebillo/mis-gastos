@@ -2,7 +2,7 @@
    Sin librerías. Los datos viven en tu Excel; aquí solo se guardan el enlace del script, el PIN y la última vista. */
 (function () {
   "use strict";
-  var VERSION = "1.22.2";
+  var VERSION = "1.22.3";
 
   /* ---------- utilidades ---------- */
   var $ = function (s) { return document.querySelector(s); };
@@ -171,7 +171,7 @@
   }
   var refreshBtn = '<button class="ic" data-a="refrescar" aria-label="Actualizar">' + I.refresh + '</button>';
   function accionesHdr() {
-    return '<div style="display:flex;gap:8px"><button class="ic" data-a="ojo" aria-label="Mostrar u ocultar montos">' + (S.ocultoTodo ? I.eyeoff : I.eye) + '</button>' + refreshBtn + '</div>';
+    return '<div style="display:flex;gap:8px"><button class="ic" data-a="ojo" aria-label="Mostrar u ocultar montos">' + (S.ver.ahorro ? I.eye : I.eyeoff) + '</button>' + refreshBtn + '</div>';
   }
 
   function render() {
@@ -264,7 +264,7 @@
   function headerInicio(E) {
     var top = header(fechaHoyLarga(), saludo() + ", <b>" + esc(E ? E.nombre : "") + '</b>', accionesHdr());
     if (!E) return top;
-    return top + '<div class="hh"><div class="rowh"><span class="lbl">Ahorro disponible</span>' + ojoK("ahorro", true) + '</div><div class="big"' + (visK("ahorro") ? ' data-n="' + E.ahorro + '"' : "") + '>' + bigK(E.ahorro, "ahorro") + '</div>' +
+    return top + '<div class="hh"><div class="rowh"><span class="lbl">Ahorro disponible</span></div><div class="big"' + (visK("ahorro") ? ' data-n="' + E.ahorro + '"' : "") + '>' + bigK(E.ahorro, "ahorro") + '</div>' +
       (E.reserva > 0 ? '<span class="rsv">Reservado para fijos · <b>' + mk(E.reserva, "ahorro") + '</b></span>' : "") + '</div>';
   }
   /* ---- tarjetas (pila estilo Wallet) ---- */
@@ -1718,7 +1718,7 @@
     ver: function (k) {
       S.ver[k] = !S.ver[k]; render(); if (visK(k)) contarNumeros();
     },
-    ojo: function () { S.ocultoTodo = !S.ocultoTodo; render(); },     // muestra u oculta todos los montos MENOS «Ahorro» y «Deuda»
+    ojo: function () { S.ver.ahorro = !S.ver.ahorro; S.ocultoTodo = !S.ver.ahorro; render(); if (S.ver.ahorro) contarNumeros(); },   // UN solo ojo arriba: muestra/oculta el ahorro y los demás montos (cada tarjeta tiene el suyo)     // muestra u oculta todos los montos MENOS «Ahorro» y «Deuda»
     ocultarInicio: function () { PREF.ocultarAlAbrir = !PREF.ocultarAlAbrir; guardarPref(); render(); },
     tema: function (v) { PREF.tema = v; guardarPref(); aplicarTema(); render(); },
     color: function (v) { PREF.color = v; guardarPref(); aplicarColor(); render(); },
