@@ -159,3 +159,4 @@ Pila estilo Wallet en Inicio: cada tarjeta lleva banco/nombre arriba, últimos 4
 - **Inicio:** «Tu ritmo del mes» y «Presupuesto» con iconos, barras y estado. Ajustes permite cambiar a emojis del teléfono (Apple).
 - Si al guardar una tarjeta o categoría te llega un correo «Registro NO guardado», falta publicar el script v4.0.2 como «Nueva versión».
 - Los nombres y últimos 4 dígitos de las tarjetas viven solo en el teléfono, no en GitHub.
+- **v1.26.0:** puedes quitar la tarjeta de crédito principal (solo se oculta en la app; el Excel conserva todo) y tener hasta 8 tarjetas. En el Excel, las columnas «Cuenta» guardan un código (ah = ahorros, cr = crédito principal, x… = tarjetas agregadas; su nombre está en la hoja «Cuentas»); cada encabezado tiene una nota que lo explica (script v4.0.3).
