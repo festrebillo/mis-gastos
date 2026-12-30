@@ -2,7 +2,7 @@
    Sin librerías. Los datos viven en tu Excel; aquí solo se guardan el enlace del script, el PIN y la última vista. */
 (function () {
   "use strict";
-  var VERSION = "1.26.2";
+  var VERSION = "1.27.0";
 
   /* ---------- utilidades ---------- */
   var $ = function (s) { return document.querySelector(s); };
@@ -993,14 +993,34 @@
   $("#sheet").addEventListener("click", function (e) { if (e.target === this) cerrarHoja(); });
 
   /* ---------- datos ---------- */
-  /* tarjetas que existen en el Excel (hoja Cuentas) pero no en este teléfono (app reinstalada o teléfono nuevo): se recrean con su nombre y tipo */
+  /* las tarjetas viven en el Excel (hoja Cuentas, también las de siempre): el teléfono las arma desde ahí. Lo que el Excel aún no tiene se sube una vez. */
+  function cuentaCarga(T) {
+    var o = { id: T.id, nombre: T.nombre || (T.rol === "credito" ? "Tarjeta de crédito" : T.rol === "ahorro" ? "Cuenta de ahorro" : "Mi tarjeta"), tipoCuenta: T.rol === "credito" || T.tipo === "credito" ? "credito" : "debito",
+      ult4: T.ult4 || "", red: T.red || "", tema: T.tema || "", col: T.col && T.col.length === 2 ? T.col : null, tx: T.tx || "", dis: T.dis || "" };
+    if (T.rol === "extra") { o.deudaInicial = T.deudaIni; o.diaCierre = T.diaCierre; o.diaPago = T.diaPago; }
+    return o;
+  }
+  var sincHecho = {};
   function sincCuentas(j) {
-    var cs = (j && j.cuentas) || [], t = tarjetas(), hubo = false;
-    cs.forEach(function (c) {
-      if (c.principal || c.id === "ah" || c.id === "cr" || t.some(function (x) { return x.id === c.id; })) return;
-      t.push({ id: c.id, rol: "extra", tipo: c.tipo === "credito" ? "credito" : "debito", nombre: c.nombre || "Mi tarjeta", ult4: "", red: "", tema: c.tipo === "credito" ? "marino" : "grafito" }); hubo = true;
+    if (!j || !Array.isArray(j.catalogo)) return;
+    var t = tarjetas(), cambio = false, subir = [], cat = j.catalogo, hayEx = function (id) { return cat.filter(function (c) { return c.id === id; })[0]; };
+    cat.forEach(function (c) {
+      var i = -1; t.forEach(function (x, k) { if (x.id === c.id) i = k; });
+      if (!c.activa) { if (i >= 0 && c.id !== "ah") { t.splice(i, 1); cambio = true; } return; }
+      var visual = !!(c.tema || c.col || c.dis || c.ult4 || c.red);
+      if (i < 0) { t.push({ id: c.id, rol: c.id === "ah" ? "ahorro" : c.id === "cr" ? "credito" : "extra", tipo: c.tipo === "credito" ? "credito" : "debito", nombre: c.nombre || "Mi tarjeta", ult4: "", red: "", tema: c.tipo === "credito" ? "marino" : "grafito" }); i = t.length - 1; cambio = true; }
+      var L = t[i];
+      if (!visual && (L.tema || L.ult4 || L.red || L.col || L.dis) && !sincHecho[c.id]) { subir.push(L); return; }     // el Excel aún no tiene su aspecto: se sube el del teléfono
+      var dis = c.dis === "foto" && !L.img ? "" : c.dis, nuevo = { nombre: c.nombre || L.nombre, ult4: c.ult4, red: c.red, tema: c.tema || L.tema, col: c.col || null, tx: c.tx || L.tx, dis: dis };
+      Object.keys(nuevo).forEach(function (k) { if (JSON.stringify(L[k] || null) !== JSON.stringify(nuevo[k] || null)) { L[k] = nuevo[k]; cambio = true; } });
     });
-    if (hubo) guardarPref();
+    t.forEach(function (L) { if (!hayEx(L.id) && !sincHecho[L.id]) subir.push(L); });                // tarjetas del teléfono que el Excel aún no conoce (las de siempre y las propias)
+    if (!hayEx("cr") && !t.some(function (x) { return x.id === "cr"; }) && !sincHecho.crq) { sincHecho.crq = 1; app("cuenta_quitar", { id: "cr", nombre: "Tarjeta de crédito" }).catch(function () {}); }   // ya la habías quitado antes de esta versión
+    if (cambio) guardarPref();
+    if (subir.length) {
+      subir.forEach(function (L) { sincHecho[L.id] = 1; });
+      Promise.all(subir.map(function (L) { return app("cuenta_guardar", cuentaCarga(L)); })).then(function () { cargarEstado(true); }).catch(function () {});
+    }
   }
   /* iPhone: si la ventana quedó más baja que la pantalla (queda un hueco abajo), se estira a la pantalla completa */
   function ajustarAlto() {
@@ -1872,11 +1892,11 @@
       if (T.id) { for (var i = 0; i < t.length; i++) if (t[i].id === T.id) t[i] = T; }
       else { T.id = "x" + Date.now().toString(36); t.push(T); }
       guardarPref(); S.frente = T.id; cerrarHoja(); S.anim = false; render(); toast("Tarjeta guardada", "ok");
-      if (T.rol === "extra") app("cuenta_guardar", { id: T.id, nombre: T.nombre, tipoCuenta: T.tipo === "credito" ? "credito" : "debito", deudaInicial: T.deudaIni, diaCierre: T.diaCierre, diaPago: T.diaPago }).then(function () { cargarEstado(true); }).catch(function () { toast("La tarjeta quedó en el teléfono; no pude guardarla en tu Excel", "err"); });
+      app("cuenta_guardar", cuentaCarga(T)).then(function () { cargarEstado(true); }).catch(function () { toast("La tarjeta quedó en el teléfono; no pude guardarla en tu Excel", "err"); });
     },
     tjBorrar: function () {
       var b = $("#tj-del"); if (!S.tjDel) { S.tjDel = true; if (b) b.textContent = "Toca otra vez para quitarla"; return; }
-      var idq = S.tj.id; PREF.cards = tarjetas().filter(function (x) { return x.id !== S.tj.id; }); guardarPref(); (idq === "cr" ? Promise.resolve() : app("cuenta_quitar", { id: idq })).then(function () { cargarEstado(true); }).catch(function () {}); if (S.frente === S.tj.id) S.frente = null; cerrarHoja(); render(); toast("Tarjeta quitada");
+      var idq = S.tj.id; PREF.cards = tarjetas().filter(function (x) { return x.id !== S.tj.id; }); guardarPref(); app("cuenta_quitar", { id: idq, nombre: S.tj.nombre }).then(function () { cargarEstado(true); }).catch(function () {}); if (S.frente === S.tj.id) S.frente = null; cerrarHoja(); render(); toast("Tarjeta quitada");
     },
     fsReset: function () { PREF.fs = 100; guardarPref(); aplicarFs(); render(); },
     okCorregir: function (v) { cerrarOk(); S.pendEdit = +v; S.G.data = null; acciones.tab("gastos"); },
