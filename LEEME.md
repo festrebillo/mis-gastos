@@ -150,3 +150,12 @@ Al registrar un ingreso con «Ingreso Extra» (o sin descripción) la app te pid
 
 ## Tarjetas (v1.22.1)
 Pila estilo Wallet en Inicio: cada tarjeta lleva banco/nombre arriba, últimos 4 dígitos y red (Visa/Mastercard) abajo; la de al frente muestra dentro su información (débito: monto, ingresó, gastó · crédito: a pagar, fecha, deuda total). Tocar la de al frente oculta/muestra los montos. «Editar tarjeta» / «+ Agregar tarjeta»: nombre, 4 dígitos, red, tipo (Débito = ahorros, Crédito), color o «Colores de una foto». En Registrar, «Pagado con» es un desplegable con miniaturas (por defecto la de débito). Los datos de las tarjetas viven solo en el teléfono. Pendiente: montos propios por tarjeta (script v4.0.0).
+
+## Cuentas, fijos y categorías · v1.23–v1.25 (necesita el script v4.0.2)
+- **Tarjetas:** solo hay *Crédito* y *Débito (mis ahorros)*. Cada una muestra su propio monto dentro de la tarjeta; «Ahorro disponible» suma todos los débitos. Al agregar una: banco, últimos 4, Visa/Mastercard, tipo y color (14 degradados, «Elegir otro color» o «Colores de una foto») con vista previa.
+- **Transferir** entre débitos y **Pagar tarjeta** (registra el pago de un crédito desde un débito; no es automático, tú lo marcas cuando pagas en el banco).
+- **Gastos fijos:** Registrar → Fijos → «Agregar gasto fijo» / tocar uno para editar o quitar, eligiendo qué tarjeta lo paga.
+- **Categorías propias:** Ajustes → Categorías → «+ Nueva categoría» (emoji y si es gasto o ingreso).
+- **Inicio:** «Tu ritmo del mes» y «Presupuesto» con iconos, barras y estado. Ajustes permite cambiar a emojis del teléfono (Apple).
+- Si al guardar una tarjeta o categoría te llega un correo «Registro NO guardado», falta publicar el script v4.0.2 como «Nueva versión».
+- Los nombres y últimos 4 dígitos de las tarjetas viven solo en el teléfono, no en GitHub.
