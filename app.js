@@ -2,7 +2,7 @@
    Sin librerías. Los datos viven en tu Excel; aquí solo se guardan el enlace del script, el PIN y la última vista. */
 (function () {
   "use strict";
-  var VERSION = "1.22.1";
+  var VERSION = "1.22.2";
 
   /* ---------- utilidades ---------- */
   var $ = function (s) { return document.querySelector(s); };
@@ -264,7 +264,7 @@
   function headerInicio(E) {
     var top = header(fechaHoyLarga(), saludo() + ", <b>" + esc(E ? E.nombre : "") + '</b>', accionesHdr());
     if (!E) return top;
-    return top + '<div class="hh"><div class="rowh"><span class="lbl">Mi posición · Ahorro disponible</span>' + ojoK("ahorro", true) + '</div><div class="big"' + (visK("ahorro") ? ' data-n="' + E.ahorro + '"' : "") + '>' + bigK(E.ahorro, "ahorro") + '</div>' +
+    return top + '<div class="hh"><div class="rowh"><span class="lbl">Ahorro disponible</span>' + ojoK("ahorro", true) + '</div><div class="big"' + (visK("ahorro") ? ' data-n="' + E.ahorro + '"' : "") + '>' + bigK(E.ahorro, "ahorro") + '</div>' +
       (E.reserva > 0 ? '<span class="rsv">Reservado para fijos · <b>' + mk(E.reserva, "ahorro") + '</b></span>' : "") + '</div>';
   }
   /* ---- tarjetas (pila estilo Wallet) ---- */
@@ -295,9 +295,9 @@
   function esCred(c) { return c.rol === "credito" || (c.rol === "extra" && c.tipo === "credito"); }
   /* información que va DENTRO de la tarjeta: débito = ahorro (monto, ingresó, gastó) · crédito = deuda (a pagar, fecha, total) */
   function cwInfo(c, E) {
-    var t = E.tarjeta, it = function (l, v, big) { return '<div' + (big ? ' class="b"' : "") + '><small>' + l + '</small><b>' + v + '</b></div>'; };
-    if (c.rol === "credito" && t) return it("A pagar este mes", mk(t.pendiente, "deuda"), 1) + '<div class="rs">' + it("Pagar antes del", t.limite ? esc(fechaCorta(t.limite).slice(0, 5)) : "—") + it("Deuda total", '<span' + (visK("deuda") ? ' data-n="' + t.deuda + '"' : "") + '>' + mk(t.deuda, "deuda") + '</span>') + '</div>';
-    if (c.rol === "ahorro") return it("Monto actual", mk(E.ahorro, "ahorro"), 1) + '<div class="rs">' + it("Ingresó este mes", mk(E.ingresos, "ahorro")) + it("Gastó este mes", mk(E.gastosSaldo, "ahorro")) + '</div>';
+    var t = E.tarjeta, K = "tj_" + c.id, it = function (l, v, big) { return '<div' + (big ? ' class="b"' : "") + '><small>' + l + '</small><b>' + v + '</b></div>'; };
+    if (c.rol === "credito" && t) return it("A pagar este mes", mk(t.pendiente, K), 1) + '<div class="rs">' + it("Pagar antes del", t.limite ? esc(fechaCorta(t.limite).slice(0, 5)) : "—") + it("Deuda total", '<span>' + mk(t.deuda, K) + '</span>') + '</div>';
+    if (c.rol === "ahorro") return it("Monto actual", mk(E.ahorro, K), 1) + '<div class="rs">' + it("Ingresó este mes", mk(E.ingresos, K)) + it("Gastó este mes", mk(E.gastosSaldo, K)) + '</div>';
     return '<div class="dn">Los montos de ' + (esCred(c) ? "esta tarjeta" : "esta cuenta") + ' se activan con la actualización de cuentas.</div>';
   }
   function cwPeek(c, E) {
@@ -310,7 +310,7 @@
     if (c.rol === "credito" && t) bj = '<div><small>A pagar' + (t.limite ? " antes del " + esc(fechaCorta(t.limite).slice(0, 5)) : "") + '</small><b>' + mk(t.pendiente, "deuda") + '</b></div><div class="rt"><small>Deuda total</small><b class="big"' + (visK("deuda") ? ' data-n="' + t.deuda + '"' : "") + '>' + mk(t.deuda, "deuda") + '</b></div>';
     else if (c.rol === "ahorro") bj = '<div><small>Saldo disponible</small><b>' + mk(E.ahorro, "ahorro") + '</b></div>' + (E.reserva > 0 ? '<div class="rt"><small>Reservado para fijos</small><b>' + mk(E.reserva, "ahorro") + '</b></div>' : "");
     else bj = "";
-    var ojo = c.rol === "credito" ? ojoK("deuda", true) : c.rol === "ahorro" ? ojoK("ahorro", true) : "";
+    var ojo = c.rol === "credito" || c.rol === "ahorro" ? ojoK("tj_" + c.id, true) : "";
     return '<div class="cw' + (i === n - 1 ? " fr" : "") + (ds ? " dis " + ds.cls : " cl") + '" data-id="' + esc(c.id) + '"' + (c.rol === "credito" ? ' data-md="deuda"' : "") + ' data-a="cardFrente" data-v="' + esc(c.id) + '" style="--cbg:' + (ds ? ds.bg : cc ? 'linear-gradient(135deg,' + c.col[0] + ',' + c.col[1] + ')' : tm.bg) + ';--ctx:' + (ds ? ds.tx : cc ? (c.tx || '#fff') : tm.tx) + ';--i:' + i + ';transform:translateY(' + (i * PK) + 'px);z-index:' + (i + 1) + '">' + (ds ? MGT.art(c.dis, c.img) : "") + '<div class="cwi">' +
       '<div class="inf">' + cwInfo(c, E) + '</div><span class="ojo">' + ojo + '</span><div class="r1"><span class="nm">' + esc(c.nombre || tipoTxt(c)) + '</span><span class="pk">' + cwPeek(c, E) + '</span></div>' +
       '<div class="r2"><div class="chipc"></div><svg viewBox="0 0 24 24" class="ctl"><path d="M5 12a8 8 0 0116 0M8 12a5 5 0 0110 0M11 12a2 2 0 014 0"/></svg>' + ojo + '</div>' +
@@ -384,7 +384,7 @@
   function tjLeer() { var T = S.tj; if (!T) return; var n = $("#tj-n"), u = $("#tj-u"); if (n) T.nombre = n.value.trim(); if (u) T.ult4 = u.value.replace(/\D/g, "").slice(0, 4); }
   function anillo(pc, cls) {
     var off = Math.round(176 * (1 - Math.max(0, Math.min(100, pc)) / 100));
-    return '<div class="ring ' + (cls || "") + '"><svg viewBox="0 0 62 62"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#004481"/><stop offset="1" stop-color="#2DCCCD"/></linearGradient></defs><circle class="bg" cx="31" cy="31" r="28"/><circle class="fg" cx="31" cy="31" r="28" style="--off:' + off + '"/></svg><em>' + Math.round(pc) + '%</em></div>';
+    return '<div class="ring ' + (cls || "") + (S.anim ? " ani" : "") + '"><svg viewBox="0 0 62 62"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#004481"/><stop offset="1" stop-color="#2DCCCD"/></linearGradient></defs><circle class="bg" cx="31" cy="31" r="28"/><circle class="fg" cx="31" cy="31" r="28" style="--off:' + off + '"/></svg><em>' + Math.round(pc) + '%</em></div>';
   }
   function ultimosMov() {
     if (!S.UM) { cargarUltimos(); return ""; }
@@ -1725,7 +1725,7 @@
     mascota: function (v) { PREF.mascota = v; guardarPref(); mascotaPantalla(); render(); },
     okCerrar: function () { cerrarOk(); },
     cardFrente: function (v) {
-      if (v === frenteId()) { var fc = tarjetas().filter(function (x) { return x.id === v; })[0]; if (fc) acciones.ver(fc.rol === "credito" || (fc.rol === "extra" && fc.tipo === "credito") ? "deuda" : "ahorro"); return; } S.frente = v; var st = $("#stk"); if (!st) { render(); return; }
+      if (v === frenteId()) { var fc = tarjetas().filter(function (x) { return x.id === v; })[0]; if (fc) acciones.ver("tj_" + fc.id); return; } S.frente = v; var st = $("#stk"); if (!st) { render(); return; }
       var o = ordenTarjetas(), n = o.length; st.style.height = ((n - 1) * PK + altoFrente(o)) + "px";
       o.forEach(function (c, i) { var el = st.querySelector('[data-id="' + c.id + '"]'); if (!el) return; el.style.zIndex = i === n - 1 ? 50 : i + 1; el.style.transform = "translateY(" + (i * PK) + "px)"; el.classList.toggle("fr", i === n - 1); });
       Array.prototype.forEach.call(document.querySelectorAll('#cwd .dp'), function (d) { d.classList.toggle('on', d.getAttribute('data-id') === v); });
@@ -1936,7 +1936,7 @@
   document.addEventListener("visibilitychange", function () {
     if (window.MGM) MGM.visibilidad(!document.hidden);
     marcarUlt();
-    if (document.hidden) { vozParar(); qrParar(); oculta = Date.now(); vis = Date.now(); S.ver.ahorro = false; S.ver.deuda = false; return; }
+    if (document.hidden) { vozParar(); qrParar(); oculta = Date.now(); vis = Date.now(); S.ver.ahorro = false; S.ver.deuda = false; Object.keys(S.ver).forEach(function (k) { if (k.indexOf("tj_") === 0) S.ver[k] = false; }); return; }
     if (PREF.lock && cfg && !cfg.demo && !S.locked && oculta && Date.now() - oculta >= PREF.lock.min * 60000) { S.locked = true; S.bioT = false; S.lockIn = ""; S.lockMsg = ""; render(); }
     // v1.13.2: minimizar y volver NO reinicia nada (se queda en la pantalla donde estabas). La bienvenida y el Inicio salen solo al abrir la app desde cero.
     if (cfg && !S.locked) { render(); enviarCola(false); if (Date.now() - vis > 60000) { vis = Date.now(); cargarEstado(true); if (S.tab === "gastos") cargarGastos(); } }

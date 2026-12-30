@@ -964,3 +964,7 @@ input,select,textarea,.field{font-size:max(16px,calc(16px*var(--fs,1)))}
 .cto{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font:inherit;color:var(--ink);text-align:left;width:100%}
 .cto .mc{width:52px;height:33px;border-radius:6px}.cto .mc b{font-size:8px}
 .cto span{display:flex;flex-direction:column;flex:1}.cto small{color:var(--mut);font-size:calc(12px*var(--fs,1))}.cto.on{border-color:#004481;box-shadow:0 0 0 1px #004481 inset}.cto em{font-style:normal;color:#004481;font-weight:700}
+
+/* sin destellos repetidos: la tarjeta no brilla sola y el anillo solo se anima al entrar */
+.cw::after,.cw.dis::after{display:none!important}
+.ring .fg{animation:none}.ring.ani .fg{animation:anillo 1.5s .3s cubic-bezier(.2,.8,.2,1) both}
